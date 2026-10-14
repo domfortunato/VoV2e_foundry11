@@ -39,6 +39,7 @@ import { rollUsageDie } from "../item/usage-die.js";
 import { usesLeft } from "../actor/daily-pool.js";
 import { isBroken } from "../item/broken.js";
 import { displayNameOf } from "../item/display-name.js";
+import { isUnidentified, publicNameOf } from "../item/identification.js";
 
 /** The verbs a use says to its targets and leaves to the table (Widening chunk 3d, RULED 2026-10-09). */
 const SAY_VERBS = new Set(["teleport", "forced-move", "reveal", "conceal"]);
@@ -138,7 +139,11 @@ export async function runUse(actor, item, sentence, ctx = {})
   }
 
   // 2c. The use's own line (chunk 3b, RULED 2026-10-06: the hand-written lines kept).
-  if (plan.says) await say(actor, `<b>${actor.name}</b> ${plan.says}`);
+  // An UNIDENTIFIED Item's line names it and nothing more (RULED 2026-10-14, Matt:
+  // the chat hook scrubs the name but not the words, and the GM reads them on its
+  // sheet - no whisper). Its option texts below are held back the same way.
+  const unknown = isUnidentified(item);
+  if (plan.says) await say(actor, unknown ? `<b>${actor.name}</b> uses <b>${publicNameOf(item)}</b>.` : `<b>${actor.name}</b> ${plan.says}`);
 
   // 2. The cost. A cost is not damage: it skips the damage-type table and
   // every multiplier, and goes straight to the funnel (RULED 2026-10-04).
@@ -244,7 +249,7 @@ export async function runUse(actor, item, sentence, ctx = {})
       // condition on (compelled-save.js). One target takes the first chosen.
       // Nothing chosen posts one open card; chosen targets the gates all left
       // out post nothing and say nothing (RULED 2026-10-06, Matt).
-      if (!plan.says) await say(actor, `<p><b>${item.name}</b></p><p>${option.text ?? ""}</p>`);
+      if (!plan.says) await say(actor, unknown ? `<p><b>${publicNameOf(item)}</b></p>` : `<p><b>${item.name}</b></p><p>${option.text ?? ""}</p>`);
       const { save, applies } = plan.resist;
       const list = plan.target === "one-target" ? targets.slice(0, 1) : targets;
       const onFail = applies ? [applies] : [];
@@ -335,7 +340,7 @@ export async function runUse(actor, item, sentence, ctx = {})
       // IS its text, and would print it twice (found in Group 483).
       const head = option.label && option.label !== option.text ? ` — ${option.label}` : "";
       // A use with its own line has said it (chunk 3b).
-      if (!plan.says) await say(actor, `<p><b>${item.name}</b>${head}</p><p>${option.text ?? ""}</p>`);
+      if (!plan.says) await say(actor, unknown ? `<p><b>${publicNameOf(item)}</b></p>` : `<p><b>${item.name}</b>${head}</p><p>${option.text ?? ""}</p>`);
     }
   }
   // 5. What the use leaves behind (Implants, Exotica and Figments chunk 3b): a

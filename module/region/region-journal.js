@@ -31,6 +31,16 @@ import { encounterTable, creatureOf } from "./region-data.js";
 import { bestiaryNameOf, settleLocation } from "./region-names.js";
 import { rollVaultDetails } from "../vault/vault-journal.js";
 import { localsOf, createSectionTables } from "./region-encounters.js";
+import { AFFLICTIONS } from "../actor/affliction-data.js";
+
+// A Disease or Nanomachines route hazard names one of the book's six, picked evenly - the book prints them as sections
+// with no die (Nested Generator Rolls, RULED 2026-10-11, Matt: "name a rolled one").
+const HAZARD_AFFLICTION = { "Disease": "disease", "Nanomachines": "nanomachine" };
+export function routeHazardName(hazard, random = Math.random)
+{
+  const pool = AFFLICTIONS.filter(a => a.kind === HAZARD_AFFLICTION[hazard]);
+  return pool.length ? pool[Math.floor(random() * pool.length)].name : null;
+}
 
 export const REGION_FOLDER = "Regions";
 
@@ -50,7 +60,7 @@ export function pageIds(W, randomId)
  * The pages' names, HTML and flags. `details[i]` is location i's details HTML and `spawns[i]` the Bestiary
  * creatures it names (both from rollDetails). `ids` from pageIds; `journalId` for the links. Pure.
  */
-export function regionPages(W, { name, details, spawns = [], ids, journalId })
+export function regionPages(W, { name, details, spawns = [], routeDetails = [], routeNames = [], ids, journalId })
 {
   const link = (pid, text) => `@UUID[JournalEntry.${journalId}.JournalEntryPage.${pid}]{${text}}`;
   const locLink = L => link(ids.locs[L.id], esc(L.name || "Unnamed " + L.type));
@@ -99,8 +109,8 @@ ${details[L.id] ?? ""}
   const routePage = R => `<p><b>From:</b> ${locLink(W.locs[R.a])} (${esc(W.locs[R.a].type)})</p>
 <p><b>To:</b> ${locLink(W.locs[R.b])} (${esc(W.locs[R.b].type)})</p>
 <p><b>Days:</b> ${R.days}</p>
-<p><b>Hazard:</b> ${hazard(R)}</p>
-${R.hazard === "Lair" ? `<p class="region-lair-pending"><i>The lair on this route is not rolled yet.</i></p>` : ""}`;
+<p><b>Hazard:</b> ${hazard(R)}${routeNames[R.id] ? ` — ${esc(routeNames[R.id])}` : ""}</p>
+${R.hazard === "Lair" ? `<p class="region-lair-pending"><i>The lair on this route is not rolled yet.</i></p>` : ""}${routeDetails[R.id] ?? ""}`;
 
   return [
     { _id: ids.overview, name: "Overview", text: overview },
@@ -163,7 +173,11 @@ export async function rollDetails(W, random = Math.random)
     }
     else { const d = rollLocationDetails(L.type, random); html.push(detailsHtml(d)); spawns.push(spawnsOf(d)); }
   }
-  return { html, spawns };
+  // An Anomaly route hazard is rolled as an Anomaly location's details are (Matt, 2026-10-11: the book links the
+  // hazard to the Anomaly generator, and the page named it and rolled nothing).
+  const routeHtml = W.routes.map(R => R.hazard === "Anomaly" ? detailsHtml(rollLocationDetails("Anomaly", random)) : "");
+  const routeNames = W.routes.map(R => HAZARD_AFFLICTION[R.hazard] ? routeHazardName(R.hazard, random) : null);
+  return { html, spawns, routeHtml, routeNames };
 }
 
 async function regionFolder()
@@ -175,11 +189,11 @@ async function regionFolder()
 /** Write the region's journal, GM-only, and return it. */
 export async function createRegionJournal(W, name)
 {
-  const { html, spawns } = await rollDetails(W);
+  const { html, spawns, routeHtml, routeNames } = await rollDetails(W);
   const folder = await regionFolder();
   const journal = await JournalEntry.create({ name, folder: folder.id, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE } });
   const ids = pageIds(W, () => foundry.utils.randomID());
-  const pages = regionPages(W, { name, details: html, spawns, ids, journalId: journal.id })
+  const pages = regionPages(W, { name, details: html, spawns, routeDetails: routeHtml, routeNames, ids, journalId: journal.id })
     .map((p, i) => ({ _id: p._id, name: p.name, type: "text", sort: (i + 1) * 100, text: { content: p.text }, flags: p.flags ?? {} }));
   await journal.createEmbeddedDocuments("JournalEntryPage", pages, { keepId: true });
   await journal.setFlag("vaarn", "region", regionFlag(W, name, ids));

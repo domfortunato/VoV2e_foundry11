@@ -43,7 +43,9 @@
 import { MELEE_WEAPONS, RANGED_WEAPONS, ARMOUR_TABLE, HELM_TABLE, SHIELD_TABLE, GEAR_A, GEAR_B_BASE } from "./chargen-data.js";
 import { gearItemData, normalizeDamageDice } from "./chargen-app.js";
 import { buildBaseWeapon } from "./weapon-roller.js";
-import { armourItemData, helmItemData, shieldItemData, buildStack } from "../item/loot-builders.js";
+import { armourItemData, helmItemData, shieldItemData, buildStack, buildGift, buildDrug, buildBook, buildAnyExotica,
+  buildAnyImplant } from "../item/loot-builders.js";
+import { ROLLTABLES } from "./rolltable-data.js";
 import { attackPropertiesOf } from "../item/attack-properties.js";
 import { buildCreatureItems } from "./bestiary-build.js";
 
@@ -176,12 +178,50 @@ export const GEAR_DECLARATIONS = {
     flags: { vaarn: { spawnNow: { creature: "War Lizard", dice: "1", loyal: true, removesItem: true } } } })
 };
 
+/**
+ * A career's "Random X" (Nested Generator Rolls chunk D, RULED 2026-10-11, Matt): the book cross-references each to
+ * its generator, so it is rolled when the NPC is made rather than left an Item named "Random Gift". An Exotica is a
+ * generated one or a d100 Advanced one, and a Cybernetic Implant a starting or an Advanced one, 50% each (RULED).
+ * The Hegemony Deserter's bare "Cybernetic Implant" is the same roll.
+ */
+export const RANDOM_GEAR = {
+  "gift": () => buildGift()[0],
+  "drug": () => buildDrug()[0],
+  "book": () => buildBook()[0],
+  "vault trinket": () =>
+  {
+    const t = ROLLTABLES.find(x => x.name === "Vault Trinkets");
+    const n = 1 + Math.floor(Math.random() * 100);
+    const name = t.results.find(r => n >= r.range[0] && n <= r.range[1])?.text ?? "Vault Trinket";
+    return { name, type: "item", system: { slots: 1, description: "<p>A Vault Trinket.</p>" } };
+  },
+  "exotica": async () => (await buildAnyExotica())[0],
+  "cybernetic implant": () => buildAnyImplant()[0]
+};
+export function randomGearKey(piece)
+{
+  const m = /^(?:random\s+)?(gift|drug|book|vault trinket|exotica|cybernetic implant)$/i.exec(String(piece).trim());
+  if(!m) return null;
+  // only "Random X", or the bare "Cybernetic Implant" - a bare "Book" or "Drug" is not a cross-reference
+  return /^random\s/i.test(piece.trim()) || /^cybernetic implant$/i.test(piece.trim()) ? m[1].toLowerCase() : null;
+}
+
 /** One piece of a gear line as Item data, or null for a piece that is no possession. */
 export async function gearPieceItem(piece)
 {
   const text = piece;
   const declared = GEAR_DECLARATIONS[piece];
   if(declared) return tag(declared(), text, "declared");
+  const random = randomGearKey(piece);
+  // a rolled one follows the same house rule as the rest of the gear: armour is loot, a weapon is ready to roll
+  // (an Advanced Exotica can be either - found by an intermittent test failure, 2026-10-11)
+  if(random)
+  {
+    const rolled = await RANDOM_GEAR[random]();
+    const ready = rolled.type === "armor" ? unequip(rolled)
+      : rolled.type?.startsWith("weapon") ? { ...rolled, system: { ...rolled.system, equipped: true } } : rolled;
+    return tag(ready, text, "random");
+  }
   // A Mystic Gift. Named like the sample Gifts, so the Effects tab suggests theirs.
   const gift = /^gift\s*:\s*(.+)$/i.exec(piece);
   if(gift)

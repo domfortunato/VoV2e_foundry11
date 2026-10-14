@@ -51,7 +51,7 @@
  * or not" with no clock to read and nothing to get out of step.
  */
 
-import { rollDay as rollWeatherDay, currentWeather } from "./weather.js";
+import { rollDay as rollWeatherDay, currentWeather, shownDay } from "./weather.js";
 import { weatherSentencesOf } from "../item/remaining-effects.js";
 import { rollEncounterCheck, ENVIRONMENTS } from "./exploration-clock.js";
 // Quantum Daemon Debt. The Evil Twins d6 rides the encounter card — RULED
@@ -295,7 +295,8 @@ export async function startDay({ envKey, formula } = {})
   // After the encounter checks and before the card, so the card carries the
   // day's whole whispered plan in one read.
   const twins = await rollEvilTwins();
-  await postEncounterCard(envKey, formula, results, weather.day, twins);
+  // the Clock's day, as the weather card prints it (Weather and Clock Day Agreement, RULED 2026-10-13, Matt)
+  await postEncounterCard(envKey, formula, results, shownDay(weather), twins);
 
   // READ BACK FROM THE MARKER, not from the entry rollDay returned. The entry
   // carries the weather's NAME for display; the `vigilance` flag lives on the
@@ -305,7 +306,7 @@ export async function startDay({ envKey, formula } = {})
   const type = currentWeather();
   const spec = {
     dayId: foundry.utils.randomID(),
-    day: weather.day,
+    day: shownDay(weather),
     weather: weather.type,
     // The Vigilance Die's DIS from the weather's sentence (Remaining Sources chunk 2c-i, 2026-10-07).
     disadvantage: weatherSentencesOf(type?.key).some(s => s.do?.from === "vigilance" && s.do.verb === "dis")

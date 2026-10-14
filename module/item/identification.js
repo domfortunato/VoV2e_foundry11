@@ -14,6 +14,12 @@
  *  - NOTHING STARTS UNIDENTIFIED. The GM marks an item by hand. No creation
  *    path sets the flag, so an item without it is known — absence cannot rot,
  *    and no existing world item needs touching.
+ *    SUPERSEDED FOR FINDS 2026-10-11 (Matt, from a playtest where a treasure
+ *    room's Dopplegun reached the players named): an Exotica a treasure room,
+ *    a treasure cache or a special room puts in its container starts
+ *    unidentified (asFound below) - the book's "when a new item of Exotica is
+ *    found". Everything else still starts known: Generate Exotica, character
+ *    creation, a follow-up button's item, an NPC's gear.
  *  - THE SAVE IS ASKED FOR, never fired. A GM control; the GM picks which
  *    character tries; a failure may be retried whenever the GM likes.
  *  - APPRAISAL IS THE GM'S IDENTIFY CONTROL. The book prices it nowhere.
@@ -40,6 +46,17 @@ export const FLAG_SCOPE = "vaarn";
 export const UNIDENTIFIED_FLAG = "unidentified";
 export const STAND_IN_NAME = "Unidentified Exotica";
 export const STAND_IN_IMG = "icons/svg/item-bag.svg";
+
+/**
+ * Item data for a FIND (RULED 2026-10-11, see above): each Exotica in it marked unidentified, everything else
+ * untouched. Pure - the creation sites pass their item data through it before the container is made.
+ */
+export function asFound(items)
+{
+  return (items ?? []).map(i => isExotica(i)
+    ? { ...i, flags: { ...(i.flags ?? {}), [FLAG_SCOPE]: { ...(i.flags?.[FLAG_SCOPE] ?? {}), [UNIDENTIFIED_FLAG]: true } } }
+    : i);
+}
 
 /** True for an Exotica the GM has marked and nobody has identified yet. */
 export function isUnidentified(doc)

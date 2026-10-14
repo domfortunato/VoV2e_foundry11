@@ -126,8 +126,10 @@ export async function buildPackItems()
  * 2026-10-04 by Matt): vaarn.items is brought level with the rosters on every
  * load, the way vaarn.macros is, overwriting a GM's edits inside the pack.
  * This is the comparing half, kept free of Foundry so
- * tools/test-pack-items.mjs can run it; pack-build.js syncItemPack does the
- * writing.
+ * tools/test-pack-items.mjs can run it. SINCE 2026-10-14 nothing writes from
+ * it: Compendium Sync on Data Change (pack-build.js syncDataPacks) rebuilds the
+ * pack whole when its content changes, because this comparison reads only the
+ * fields a roster sets and missed the rest (the eleventh regression run).
  *
  * `want` is every roster Item as { _id, folder (a path), name, type, system,
  * flags }, its _id the stable one. `have` is every pack Item in the same

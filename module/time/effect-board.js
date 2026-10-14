@@ -507,7 +507,10 @@ export async function addEntry(actor, data)
     // done once, at activation, and never recomputed. Null for every ordinary
     // reminder entry, which is most of them.
     applied: data.applied ?? null,
-    startTime: data.startTime ?? 0,
+    // NOW when the caller gives no start (RULED 2026-10-14, Matt): a 0 read as
+    // the world's whole age on an open-ended row ("36 days so far" on a fresh
+    // Berserk). Entries already stored with 0 keep it until they end.
+    startTime: data.startTime ?? game?.time?.worldTime ?? 0,
     startRound: data.startRound ?? null,
     expiresAtTime: data.expiresAtTime ?? null,
     expiresAtRound: data.expiresAtRound ?? null,

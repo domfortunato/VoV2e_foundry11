@@ -97,6 +97,8 @@ export function buildDescription(entry)
   // The five with a real modifier are Reactions, Merchant Reactions,
   // Carousing, Gleam Test Table and Vault Hazards. Their text is unchanged.
   if(!entry.dieLabel.replace(/^\s*\d*\s*d\s*\d+\s*/i, "").trim()) return "";
+  // Carousing EGO Roll (RULED 2026-10-12, Matt): a Carousing draw adds the carousing character's EGO itself
+  if(entry.name === "Carousing") return `<p>Book die: <b>${entry.dieLabel}</b> (a draw asks who carouses and adds their EGO).</p>`;
   return `<p>Book die: <b>${entry.dieLabel}</b> (rolled here as ${entry.formula} — apply the modifier by hand before drawing).</p>`;
 }
 

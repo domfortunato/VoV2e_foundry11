@@ -6,14 +6,15 @@
  * Actor pattern with ancestry traits (chargen-data.js's SPARK_TABLES, via
  * module/actor/npc-builder.js's exported pickRowData).
  *
- * ANCESTRY_ROLE: [{ ancestry, role }, ...10 entries], one shared d10 roll.
- *   Ancestry and Role are fully determined by each other (every ancestry
- *   maps to exactly one Role: True-kin/Cacogen/Synth/Newbeast -> Warrior,
- *   Neobloom/Mycomorph/Faa Nomad/Cacklemaw -> Explorer, Planeyfolk/
- *   Lithling -> Mystic) — picking a specific ancestry in the macro's
- *   dialog therefore also fixes the Role, no double-roll needed.
+ * ANCESTRY_ROLE: [{ ancestry, role }, ...10 entries]. RULED 2026-10-12
+ *   (Matt): the book's 2d10 is one d10 per column, so Ancestry and Role
+ *   are rolled separately (Role 1-4 Warrior, 5-8 Explorer, 9-10 Mystic) -
+ *   a row's role is NOT its ancestry's. module/actor/rival-adventurer.js
+ *   picks a row for each.
  * TRANSPORT_ALLEGIANCE_ACTIVITY: [{ transport, workFor, activity },
- *   ...20 entries], one shared d20 roll, independent of ancestry/role.
+ *   ...20 entries]. RULED 2026-10-12 (Matt): each column is its own d20;
+ *   a value repeats on every row it spans, so a row per column keeps the
+ *   book's odds.
  * EQUIPMENT_PACKAGES: [{ warrior, explorer, mystic }, ...20 entries], one
  *   shared d20 roll — only the column matching the rolled Party Role gets
  *   used (see the macro for why the other two are ignored, not merged).

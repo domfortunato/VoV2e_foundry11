@@ -49,7 +49,7 @@ export function vaultEncounterLine(kind, { vault, level, entries, total })
   if(kind === "omen")
     return `<p class="vaarn-vault-omen"><b>Omen, ${vault} level ${level}:</b> signs of <b>${e.name}</b> (d${entries.length} = ${total}, from ${entrySource(e, level)}).</p>`;
   return `<p class="vaarn-vault-encounter"><b>${vault}, level ${level} encounters:</b> d${entries.length} = ${total} - <b>${e.name}</b>, from ${entrySource(e, level)}.`
-    + `<span class="vaarn-vault-spawn" data-creature="${e.name}"></span></p>`;
+    + `<span class="vaarn-vault-spawn" data-creature="${e.name}" data-vault="${String(vault).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" data-level="${level}"></span></p>`;
 }
 
 // A vault journal filed in a folder of this name (at any depth) is finished and
@@ -129,7 +129,23 @@ export async function vaultExtra(envKey, kind)
   if(!loc) return "";
   const entries = loc.page.getFlag("vaarn", "vaultEncounters").entries;
   const roll = await new Roll(`1d${entries.length}`).evaluate();
-  return vaultEncounterLine(kind, { vault: loc.vault, level: loc.level, entries, total: roll.total });
+  const line = vaultEncounterLine(kind, { vault: loc.vault, level: loc.level, entries, total: roll.total });
+  if(!line) return line;
+  // Pending Omen Encounter (RULED 2026-10-12, Matt): a Clock Omen is kept, replacing any other; an Encounter offers it
+  const PO = await import("../time/pending-omen.js");
+  if(kind === "omen")
+  {
+    await PO.setPendingOmen(PO.omenFromVault(entries[roll.total - 1], { vault: loc.vault, level: loc.level, page: loc.page.uuid }, PO.newOmenId()));
+    return line;
+  }
+  if(kind !== "encounter") return line;
+  const offer = PO.offerHtml(PO.pendingOmen());
+  // Encounter Activity Roll (RULED 2026-10-12, Matt): what it was doing, and an opponent or quarry rolled again here
+  const { rollActivityWith, activityHtml } = await import("../actor/encounter-activity.js");
+  const { activity, other } = await rollActivityWith(entries);
+  const attr = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return line + activityHtml(activity, other && { name: other.name,
+    marker: `<span class="vaarn-vault-spawn" data-creature="${attr(other.name)}" data-vault="${attr(loc.vault)}" data-level="${loc.level}"></span>` }) + offer;
 }
 
 /** The chat hook: a GM-only "Spawn one" button for each spawn marker on a card. */
@@ -141,6 +157,8 @@ export function registerVaultEncounterCards()
     html.find(".vaarn-vault-spawn").each((_, span) =>
     {
       const name = span.dataset.creature;
+      // Vault Actor Folders (2026-10-11): the level's folder. A card from before has no vault on it.
+      const { vault, level, pack } = span.dataset;  // pack: a pet, steed or vehicle (Book Encounter Table Spawn, 2026-10-12)
       const button = $(`<button type="button" class="vaarn-vault-spawn-button">Spawn one ${name}</button>`);
       button.click(async ev =>
       {
@@ -149,11 +167,11 @@ export function registerVaultEncounterCards()
         try
         {
           const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
-          let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
-          if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
-          const actor = await spawnNamedCreature(name, { folder: folder.id });
+          const { vaultLevelFolderId, generatedCreaturesFolderId, folderPathOf } = await import("./vault-folder.js");
+          const folder = vault && level ? await vaultLevelFolderId(vault, level) : await generatedCreaturesFolderId();
+          const actor = await spawnNamedCreature(name, pack ? { folder, packId: pack } : { folder });
           if(!actor) throw new Error(`${name} is not in the Bestiary.`);
-          ui.notifications.info(`Spawned ${actor.name} in "Generated Creatures"; its sheet's Roll Encounter rolls how many.`);
+          ui.notifications.info(`Spawned ${actor.name} in "${folderPathOf(actor)}"; its sheet's Roll Encounter rolls how many.`);
           actor.sheet.render(true);
         }
         catch(err) { console.error(err); ui.notifications.error(`That spawn failed: ${err.message}`); ev.currentTarget.disabled = false; }

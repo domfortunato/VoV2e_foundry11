@@ -115,7 +115,7 @@ export class RegionWindow extends Base
         <p class="rg-error" style="margin:2px 0;color:#c33"></p>
         <div class="flexrow" style="gap:4px;margin-top:6px">
           <button type="button" data-act="default" title="Every setting back to the ruled defaults, with a new seed.">Defaults</button>
-          <button type="button" data-act="create" title="Make the region: its journal (an overview, a page per section and a page per location, details rolled now) and its Scene (the painted map, the party token, a pin per location, a hidden Drawing per route).">Create region</button>
+          <button type="button" data-act="create" title="Make the region: its journal (an overview, a page per section and a page per location, details rolled now) and its Scene (the painted map, a hidden icon per location for you to reveal, a pin per location, a hidden Drawing per route). Drag the Party actor onto the map where the party starts.">Create region</button>
         </div>
       </form></div>`);
   }
@@ -338,7 +338,7 @@ export class RegionWindow extends Base
       {
         const { makeRegionScene } = await import("./region-scene.js");
         const scene = await makeRegionScene(journal);
-        ui.notifications.info(`Created ${journal.name}: its journal in the Regions folder and its Scene in the Region Scenes folder.`);
+        ui.notifications.info(`Created ${journal.name}: its journal in the Regions folder and its Scene in the Region Scenes folder. Drag the Party actor onto the hex the party starts on.`);
         scene.view();
       }
       catch(e) { console.error(e); ui.notifications.error(`The journal was written, but making the Scene failed: ${e.message}`); }

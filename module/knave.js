@@ -31,9 +31,19 @@ import { VaarnCombat, registerInitiativeSetting } from "./combat/initiative.js";
 import { registerVaultSettings } from "./vault/vault-journal.js";
 import { registerVaultControls } from "./vault/vault-controls.js";
 import { registerRegionControls } from "./region/region-controls.js";
+import { registerRegionReveal } from "./region/region-reveal.js";
+import { registerCardFollowUps } from "./region/card-follow-up.js";
 import { registerSettlementControls } from "./settlement/settlement-controls.js";
+import { registerSettlementEncounters } from "./settlement/settlement-encounters.js";
+import { registerSettlementClock } from "./settlement/settlement-clock.js";
 import { registerRegionLocation } from "./region/region-encounters.js";
 import { registerVaultLocation, registerVaultEncounterCards } from "./vault/vault-encounters.js";
+import { registerActivityOnDraws } from "./actor/encounter-activity.js";
+import { registerPendingOmen } from "./time/pending-omen.js";
+import { registerEncounterTableSpawn } from "./actor/encounter-spawn.js";
+import { registerBattleSceneButtons } from "./battle/battle-buttons.js";
+import { registerCarousingDraw } from "./actor/carousing.js";
+import { registerRollTableCardMarkup } from "./actor/rolltable-card-markup.js";
 import { registerVaultScenes } from "./vault/vault-scene.js";
 import { ALWAYS_INTRINSIC_TYPES, isIntrinsic } from "./item/intrinsic.js";
 import { BIFURCATING_BREW, removeHalf } from "./actor/bifurcation.js";
@@ -590,7 +600,9 @@ Hooks.on('renderChatMessage', (message, html) =>
       { rollMode: CONST.DICE_ROLL_MODES.PRIVATE });
     const min = (await new Roll(spec.dice).evaluate({ minimize: true })).total;
     const others = Array.from(game.user.targets ?? []).map(t => t.actor).filter(a => a && a.uuid !== actor.uuid);
-    for(const target of [actor, ...others])
+    // Morale rolled from a Bestiary sheet (2026-10-10): the creature is the
+    // locked pack copy, which takes no damage; the targets still do.
+    for(const target of actor.pack ? others : [actor, ...others])
       actor.sheet._doDamage({ actor: target }, roll.total, false, item, 1,
         [{ amount: roll.total, min, name: label, types: spec.damageTypes?.length ? spec.damageTypes : null }]);
   });
@@ -1635,9 +1647,19 @@ Hooks.once('init', async function() {
   registerVaultControls(); // roll a vault room's lair and treasure from its page (Contents Buttons on Vault Pages)
   registerRegionControls(); // a region's Vault page generates its vault when wanted (Region Generator)
   registerSettlementControls(); // a settlement's places are revealed on its map from its journal (Settlement Creation)
+  registerSettlementEncounters(); // a settlement Overview rolls In Settlement and records the party there (Settlement Encounter Roll)
+  registerSettlementClock(); // the carousing card's Carouse button, once per character (Settlement Clock Environment)
+  registerRegionReveal(); // a region's places are revealed on its map from their pages (Region Location Reveal)
   registerVaultLocation(); // the vault level the party is on (Vault Encounters from the Exploration Clock)
   registerRegionLocation(); // the region section the party is in (Region Generator)
+  registerPendingOmen(); // a Clock Omen kept and offered at the next Encounter (Pending Omen Encounter)
   registerVaultEncounterCards(); // Spawn one on a vault encounter card
+  registerActivityOnDraws(); // a drawn encounter table's card gets what the creatures were doing (Encounter Activity Roll)
+  registerEncounterTableSpawn(); // Spawn one on a drawn book encounter table's result (Book Encounter Table Spawn)
+  registerBattleSceneButtons(); // Make a battle scene on a Desert or settlement encounter card (Battle Scenes from Section)
+  registerCarousingDraw(); // a Carousing draw rolls d20 + the carousing character's EGO (Carousing EGO Roll)
+  registerRollTableCardMarkup(); // a Vaarn RollTable card shows its **labels** bold (RollTable Card Markdown Rendering)
+  registerCardFollowUps(); // Follow-up rolls on a Generate Narrative or drawn RollTable card (Chat Card Follow-up Buttons)
   registerVaultScenes(); // activating a vault level's Scene sets the party's level (Vault Scene)
 
   // Exploration Turn Structure — the clock the whole travel cluster hangs

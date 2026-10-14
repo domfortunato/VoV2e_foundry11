@@ -6,7 +6,9 @@
  *   thirteen types   their tables in rolltable-data.js (Ruin's two, Faa Nomad
  *                    Camp's two, Lair's d100, Grave's, ...): EACH COLUMN IS
  *                    ROLLED SEPARATELY (RULED 2026-10-03, as Room Shape, Floors
- *                    and Walls was), a column marked (x2) twice
+ *                    and Walls was), a column marked (x2) twice - but the
+ *                    Lair Generator is rolled as ONE ROW (Single-Row Table
+ *                    Roll, RULED 2026-10-12)
  *   seven types      composite generators in composite-generator-data.js (Bandit
  *                    Camp, Oasis, Fortress, Trade Post, Archive, Arcology,
  *                    Anomaly), which already roll each column on its own
@@ -36,11 +38,26 @@ const labelled = text => text.split(/\s*\n/).map(l => l.match(/^\*\*(.+?):\*\*\s
 const twice = label => /\((?:x2|×2)\)\s*$/i.test(label);
 const bare = label => label.replace(/\s*\((?:x2|×2)\)\s*$/i, "");
 
-/** Roll each column of a multi-column table on its own; a column marked (x2) twice. Returns [{ label, values }]. */
+/**
+ * Tables whose columns together describe one thing, so one roll reads every column from the same row (Single-Row
+ * Table Roll, RULED 2026-10-12, Matt): a Lair's inhabitants, location and omen belong together. Every other table's
+ * columns are rolled separately (RULED 2026-10-03). The 2026-10-12 review found no other such table.
+ */
+export const SINGLE_ROW_TABLES = new Set(["The Desert/Lair.md :: Lair Generator (d100)"]);
+
+/**
+ * Roll each column of a multi-column table on its own; a column marked (x2) twice - or, for a table in
+ * SINGLE_ROW_TABLES, every column from one row. Returns [{ label, values }].
+ */
 export function rollColumns(table, random = Math.random)
 {
   const cols = labelled(table.results[0].text).map(([l]) => l);
   if(!cols.length) return [{ label: table.name, values: [table.results[Math.floor(random() * table.results.length)].text.trim()] }];
+  if(SINGLE_ROW_TABLES.has(table.source))
+  {
+    const row = labelled(table.results[Math.floor(random() * table.results.length)].text);
+    return cols.map(label => ({ label: bare(label), values: [row.find(([l]) => l === label)?.[1] ?? ""] }));
+  }
   return cols.map(label =>
   {
     const values = [];

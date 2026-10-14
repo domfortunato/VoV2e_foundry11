@@ -27,28 +27,29 @@
 <p>About 1 corridor in 12 is obstructed. An obstruction has its own page, linked from the rooms at both ends, with the book's Obstacle and Effect. If an obstacle is a hazard, its page has the hazard buttons from chapter 3.</p>
 
 <h2>Filling rooms as the party arrives</h2>
-<p>Nothing is made until you ask for it. A lair names its creature from the start, since the level's encounter table is built from it, and is marked <em>not yet spawned</em>. Treasure and special rooms are marked <em>not yet rolled</em> or <em>not yet created</em>. A room's page has a button for each part left to do:</p>
+<p>Nothing is made until you ask for it. A lair names its creature from the start, since the level's encounter table is built from it, and is marked <em>not yet spawned</em>. Under it is the creature's <strong>Omen</strong>, when it has one: the sign its desert lair leaves, such as <em>Huge Sinuous Tracks in the Dirt</em>. Use it to describe the room, or to answer the party listening at a door. A room whose contents give a hint to a lair on its level quotes that lair's omen. Treasure and special rooms are marked <em>not yet rolled</em> or <em>not yet created</em>. A room's page has a button for each part left to do:</p>
 <ul>
-  <li><strong>Spawn the lair (Depth N)</strong> makes the lair's creatures in <em>Generated Creatures</em>.</li>
-  <li><strong>Create the treasure room (Depth N)</strong> makes a container of loot in the Actors directory. Players can't see it until you give them access.</li>
-  <li>A special room offers the follow-up it needs, such as <strong>Create the book</strong>. A weapon, drug, mutation or other item goes in a GM-only container. A daemon goes in <em>Generated Creatures</em>. An oracle, shrine or anomaly is written straight onto the page.</li>
+  <li><strong>Spawn the lair (Depth N)</strong> makes the lair's creatures.</li>
+  <li><strong>Create the treasure room (Depth N)</strong> makes a container of loot, named for its room (<em>Treasure Room (L1 Room 7)</em>). Players can't see it until you give them access.</li>
+  <li>A special room offers the follow-up it needs, such as <strong>Create the book</strong>. A weapon, drug, mutation or other item goes in a GM-only container. An oracle, shrine or anomaly is written straight onto the page.</li>
 </ul>
+<p>Everything a vault makes, its creatures, containers, daemons and spawned encounters, is filed in the Actors directory under <em>Vaults / the vault's name / Level N</em>.</p>
 <p>The result is written onto the page, linked to what it made, and the button goes away. Clicking twice does nothing extra. To fill everything ahead of time, use <strong>Roll every room</strong> or <strong>Roll level N</strong> on the Overview.</p>
 
 <h2>Encounters</h2>
-<p>Each level has an encounter table, <em>L1 Encounters</em> and so on. It is made from the creatures in that level's lairs, and Sentry Turrets if a room has them. A level with fewer than six is topped up to six from the book's Lair Rooms table for its depth. Its <strong>Roll an encounter</strong> button rolls the table and offers <strong>Spawn one</strong> of the creature it names.</p>
+<p>Each level has an encounter table, <em>L1 Encounters</em> and so on. It is made from the creatures in that level's lairs, and Sentry Turrets if a room has them. A level with fewer than six is topped up to six from the book's Lair Rooms table for its depth. Its <strong>Roll an encounter</strong> button rolls the table and offers <strong>Spawn one</strong> of the creature it names. Every encounter also says what the creatures were doing when the party arrived, rolled on the book's 2d6 Encounter Activity table. <em>In Combat</em> and <em>Chasing / Fleeing</em> roll the table again for the opponent, or the quarry or pursuer, with its own Spawn button.</p>
 <p>To have the Exploration Clock use the table, tell the system which level the party is on:</p>
 <ul>
   <li>click <strong>The party is on this level: record it</strong> on the level's encounter page, or</li>
   <li>pick the level from <strong>Party location</strong> in the clock window, shown while Where is Vault. It lists the current vault's levels. <strong>Other vault...</strong> widens the list to every vault, and <strong>Clear</strong> unsets it, or</li>
   <li>activate the level's Scene.</li>
 </ul>
-<p>After that, any Encounter the clock rolls in a Vault, whether from a turn or a night without a secure campsite, names a creature from that level's table and adds a Spawn one button to the card. An Omen names the creature whose signs the party finds. When the party is done with a vault, file its journal in a folder called <em>Explored Vaults</em> and it drops off the Party location list.</p>
+<p>After that, any Encounter the clock rolls in a Vault, whether from a turn or a night without a secure campsite, names a creature from that level's table and adds a Spawn one button to the card. An Omen names the creature whose signs the party finds, and the clock keeps it to offer at the next Encounter (chapter 3). When the party is done with a vault, file its journal in a folder called <em>Explored Vaults</em> and it drops off the Party location list.</p>
 
 <h2>Scenes</h2>
 <p><strong>Generate with Scenes</strong> makes one hex Scene per level, in a <em>Vault Scenes</em> folder. To add Scenes to a vault made without them, click <strong>Make a Scene per level</strong> on its Overview. (A vault made before Scenes existed has to be generated again.)</p>
 <ul>
-  <li>The map is a plain outline of the rooms and corridors. Its walls and doors are real, so tokens can't walk or see through them.</li>
+  <li>The map is a plain outline of the rooms and corridors. Its walls and doors are real, so tokens can't walk or see through them. A room is 5 to 10 hexes across, and narrow shapes such as crescents and L-shaped rooms are always drawn near the large end, so a lair's creatures have room to stand.</li>
   <li>The Scene starts dark with fog on, so players only see what their tokens can see. Give their tokens a light source or vision.</li>
   <li>Each room has a map pin linked to its page, and so does each obstructed corridor: a hazard pin named for the obstacle, halfway along it. Only you see the pins, and they show even where a selected token cannot see.</li>
   <li><strong>Seeing the pins:</strong> Foundry shows pins only while the <strong>Journal Notes</strong> tool (the bookmark icon, last in the left toolbar) is active. To keep them on with any tool, click <strong>Toggle Notes Display</strong> in that tool's options.</li>

@@ -61,6 +61,7 @@
 import { isIntrinsic } from "../item/intrinsic.js";
 import { publicNameOf, viewerNameOf } from "../item/identification.js";
 import { stackSlotsOf, usedSlots, cargoCapacityOf, isCargo } from "./item-slots.js";
+import { statOf } from "../effects/item-stats.js";
 import { findContainer, dropItem } from "./dropped-container.js";
 
 /** How many of this Item there are. An Item with no quantity is one. */
@@ -70,11 +71,50 @@ export function quantityOf(item)
   return Number.isFinite(q) && q > 0 ? q : 1;
 }
 
+/**
+ * A trade good's raw unit count, or null for any other Item. Its slot weight
+ * reads this rather than quantity (item-slots.js), so a split must divide it
+ * as false-sale.js does. Found 2026-10-11 (Matt, playtest): 1 of 2 Whiskey
+ * landed still carrying units 2, and cost 2 slots.
+ */
+function unitsOf(item)
+{
+  const u = statOf(item, "units");
+  return u === undefined || u === null || !Number.isFinite(Number(u)) ? null : Number(u);
+}
+
+/** The raw units that go with `q` of `item`'s quantity, or null without the flag. */
+function unitsMoving(item, q)
+{
+  const u = unitsOf(item);
+  return u === null ? null : Math.round(u * q / quantityOf(item));
+}
+
+/** A stand-in Item for slot arithmetic only. */
+function slotStandIn(slots, quantity, units)
+{
+  return units === null ? { system: { slots, quantity } }
+    : { system: { slots, quantity }, flags: { vaarn: { units } } };
+}
+
+/** An Item update setting quantity, and the raw units when the Item carries them. */
+function quantityUpdate(quantity, units)
+{
+  return units === null ? { system: { quantity } } : { system: { quantity }, flags: { vaarn: { units } } };
+}
+
 /** A stand-in for the part of `item` that moves, for slot arithmetic only. */
 function movingPart(item, quantity)
 {
   const q = quantity ?? quantityOf(item);
-  return { system: { slots: item?.system?.slots ?? 0, quantity: q } };
+  return slotStandIn(item?.system?.slots ?? 0, q, unitsMoving(item, q));
+}
+
+/** The units a joined stack holds, or null when neither side carries the flag. */
+function joinedUnits(stack, stackQ, moving, movingQ)
+{
+  const a = unitsOf(stack), b = unitsOf(moving);
+  return a === null && b === null ? null : (a ?? stackQ) + (b ?? movingQ);
 }
 
 /**
@@ -107,7 +147,8 @@ export function slotPicture(target, item, quantity = null)
   // fractional stack already on the target (joinableStack), so the picture
   // does too - 1 ration joining 1 ration costs 0 more, not a slot of its own.
   const join = target ? joinableStack(target, item) : null;
-  const joined = join ? { system: { slots: join.system?.slots, quantity: quantityOf(join) + quantityOf(moving) } } : null;
+  const joined = join ? slotStandIn(join.system?.slots, quantityOf(join) + quantityOf(moving),
+    joinedUnits(join, quantityOf(join), moving, quantityOf(moving))) : null;
   const cost = join ? stackSlotsOf(joined) - stackSlotsOf(join) : stackSlotsOf(moving);
   if(!target) return { tracked: false, cost };
   const landing = (items) => join ? [...items.filter(i => i.id !== join.id), joined] : [...items, moving];
@@ -336,6 +377,7 @@ export async function moveItem(item, target, quantity = null)
   const whole = q >= have;
   const hasQuantity = item.system?.quantity !== undefined;
   const name = publicNameOf(item);
+  const units = unitsMoving(item, q);
 
   let landed;
   try
@@ -343,7 +385,8 @@ export async function moveItem(item, target, quantity = null)
     const stack = joinableStack(target, item);
     if(stack)
     {
-      await stack.update({ "system.quantity": quantityOf(stack) + q });
+      const joined = joinedUnits(stack, quantityOf(stack), slotStandIn(0, q, units), q);
+      await stack.update(quantityUpdate(quantityOf(stack) + q, joined));
       landed = stack;
     }
     else
@@ -353,6 +396,7 @@ export async function moveItem(item, target, quantity = null)
       data.system = data.system ?? {};
       data.system.equipped = false;
       if(hasQuantity) data.system.quantity = q;
+      if(units !== null) data.flags = foundry.utils.mergeObject(data.flags ?? {}, slotStandIn(0, q, units).flags);
       // Picked up off the ground: the scene stamp describes where it LAY, so
       // it does not travel onto a character. Drop stamps afresh.
       if(data.flags?.vaarn?.dropScene) delete data.flags.vaarn.dropScene;
@@ -373,7 +417,7 @@ export async function moveItem(item, target, quantity = null)
   try
   {
     if(whole) await item.delete();
-    else await item.update({ "system.quantity": have - q });
+    else await item.update(quantityUpdate(have - q, units === null ? null : unitsOf(item) - units));
   }
   catch(err)
   {

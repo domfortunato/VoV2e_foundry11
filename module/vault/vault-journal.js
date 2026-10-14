@@ -26,6 +26,7 @@ import { planRoom, isEmptyRoom, roomLines, rollRoomText } from "./room-contents.
 import { COMPOSITE_GENERATORS } from "../actor/composite-generator-data.js";
 import { ROLLTABLES } from "../actor/rolltable-data.js";
 import { rollRoomSize } from "./vault-scene-geometry.js";
+import { lairOmenList } from "./lair-omen.js";
 
 // Exit names, index for index with DIRS: the lattice laid out with rows running
 // east-west (RULED 2026-09-27, Matt). Vault Scene draws it the same way.
@@ -218,7 +219,8 @@ export function planVault(settings, random = Math.random, { shaftObstructions = 
   }
   const obstructions = rollObstructions(layout, { shafts: shaftObstructions }, random);
   // Vault Scene: the size a room is drawn at, rolled last so the rolls above are unchanged. Not printed on the page (RULED 2026-09-27, Matt).
-  for(const room of rooms) room.size = rollRoomSize(random);
+  // Its Room Shape sets its smallest size (RULED 2026-10-12, Matt).
+  for(const room of rooms) room.size = rollRoomSize(random, room.look.shape);
   return { settings, code: formatVaultCode(settings), layout, rooms, details, entranceId, numbers, exits, obstructions };
 }
 
@@ -379,7 +381,9 @@ export function vaultPages(plan, ids)
     if(room.follow.hint)
       lines.push(room.hintTo === null || room.hintTo === undefined
         ? `<p><b>&rarr; Hint:</b> no hazard or lair on this level to point to.</p>`
-        : `<p><b>&rarr; Hint:</b> points to ${link(room.hintTo)} (${rooms[room.hintTo].follow.lair ? "a lair" : "a hazard"}).</p>`);
+        : `<p><b>&rarr; Hint:</b> points to ${link(room.hintTo)} (${rooms[room.hintTo].follow.lair ? "a lair" : "a hazard"}).`
+          // Vault Lair Omen (RULED 2026-10-12, Matt): a hint at a lair quotes its omen, when its creature has one
+          + (rooms[room.hintTo].follow.lair ? lairOmenList(rooms[room.hintTo].lairPlan?.mentions).map(o => ` Omen: ${o.omen}.`).join("") : "") + `</p>`);
     const blockedBy = x => byEdge.has(x.edge) ? ` &mdash; obstructed: ${obstructionLink(byEdge.get(x.edge))}` : "";
     const exitLine = x =>
       (x.dir === "down" ? `Shaft down &rarr; ${link(x.to)}`

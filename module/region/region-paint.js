@@ -9,7 +9,9 @@
  * routes as dashed lines, hazardous ones in red. The preview window draws it at
  * any zoom with routes, labels and highlights; the Scene's background is the
  * same drawing at the Scene's scale with no routes and no text (RULED: routes
- * are Drawings the GM reveals, and names are on GM pins).
+ * are Drawings the GM reveals, and names are on GM pins) - and each location
+ * only a smaller plain disc: its full marker is a hidden tile the GM reveals,
+ * drawn by paintMarker (Region Location Reveal, RULED 2026-10-12).
  *
  * Browser only: patterns are made on canvases and icons loaded from the
  * module's SVG files.
@@ -173,11 +175,39 @@ export const toPx = (h, v) => ({ x: v.ox + v.s * Math.sqrt(3) * (h.q + h.r / 2),
 function hexPath(ctx, c, s) { ctx.beginPath(); for(let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30), x = c.x + s * Math.cos(a), y = c.y + s * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
 const secOf = (W, L) => W.sections[L.section];
 
+/** A location marker's disc radius, and how far its whole mark (a Vault's diamond, the ring's stroke) reaches from its centre. */
+export const markerRadius = s => Math.max(5, s * 0.82);
+export const markerReach = s => markerRadius(s) + Math.max(4, s * 0.35) + Math.max(1.5, s * 0.08);
+
+/** One location's marker centred on `p`: its type's icon on a dark disc ringed in `col`, a Vault's diamond round it. */
+export function paintMarker(ctx, p, s, type, col, icons)
+{
+  const rad = markerRadius(s);
+  ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+  ctx.fillStyle = SURROUND; ctx.fill(); ctx.lineWidth = Math.max(1.2, s * 0.09); ctx.strokeStyle = col; ctx.stroke();
+  const ic = icons?.[type];
+  if(ic) { const sz = rad * 1.45; ctx.save(); ctx.translate(p.x - sz / 2, p.y - sz / 2); ctx.scale(sz / 512, sz / 512); ctx.fillStyle = col; ctx.fill(ic); ctx.restore(); }
+  if(type === "Vault")
+  { // the vault mark: a diamond round the disc
+    const k = rad + Math.max(4, s * 0.35);
+    ctx.beginPath(); ctx.moveTo(p.x, p.y - k); ctx.lineTo(p.x + k, p.y); ctx.lineTo(p.x, p.y + k); ctx.lineTo(p.x - k, p.y); ctx.closePath();
+    ctx.strokeStyle = ACCENT2; ctx.lineWidth = Math.max(1.5, s * 0.08); ctx.stroke();
+  }
+}
+
+/** A place's plain marker: a smaller dark disc ringed in `col`, no icon and no Vault diamond - it says only that a place is there. */
+export const plainMarkerRadius = s => Math.max(3, s * 0.42);
+export function paintPlainMarker(ctx, p, s, col)
+{
+  ctx.beginPath(); ctx.arc(p.x, p.y, plainMarkerRadius(s), 0, Math.PI * 2);
+  ctx.fillStyle = SURROUND; ctx.fill(); ctx.lineWidth = Math.max(1.2, s * 0.09); ctx.strokeStyle = col; ctx.stroke();
+}
+
 /**
  * Paint a region. `view` is { s, ox, oy } - hex radius and origin in canvas pixels; `size` the canvas's
  * size in CSS pixels; `dpr` its pixel ratio (the context must already be scaled by it).
  * Options: routes, labels (type and name), grid, hoverSec, selected (a location), selRoute, icons
- * (from loadRegionIcons), legend, and the look (PAINT_DEFAULTS).
+ * (from loadRegionIcons), locations ("plain" paints a plain marker for each, no icon), legend, and the look (PAINT_DEFAULTS).
  */
 export function paintRegion(ctx, W, view, size, o = {})
 {
@@ -271,21 +301,15 @@ export function paintRegion(ctx, W, view, size, o = {})
     ctx.closePath(); ctx.fillStyle = STAR; ctx.fill(); ctx.lineWidth = Math.max(1, s * 0.07); ctx.strokeStyle = SURROUND; ctx.stroke();
     if(o.labels && s >= 11) label(ctx, lm.name, p.x, p.y + k + 3, Math.min(13, s * 0.62), "italic 400", STAR);
   }
-  // locations: the type's icon on a dark disc ringed in its Landscape's tint
-  const rad = Math.max(5, s * 0.82);
+  // locations: the type's icon on a dark disc ringed in its Landscape's tint - on a reveal Scene's background
+  // (locations: "plain") a smaller plain disc says only that a place is there, and the full marker is a hidden tile
+  // drawn by paintMarker (Region Location Reveal, RULED 2026-10-12)
+  const rad = markerRadius(s);
   for(const L of W.locs)
   {
     const p = toPx(L, view), col = tintOf(secOf(W, L)?.landscape);
-    ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = SURROUND; ctx.fill(); ctx.lineWidth = Math.max(1.2, s * 0.09); ctx.strokeStyle = col; ctx.stroke();
-    const ic = o.icons?.[L.type];
-    if(ic) { const sz = rad * 1.45; ctx.save(); ctx.translate(p.x - sz / 2, p.y - sz / 2); ctx.scale(sz / 512, sz / 512); ctx.fillStyle = col; ctx.fill(ic); ctx.restore(); }
-    if(L.type === "Vault")
-    { // the vault mark: a diamond round the disc
-      const k = rad + Math.max(4, s * 0.35);
-      ctx.beginPath(); ctx.moveTo(p.x, p.y - k); ctx.lineTo(p.x + k, p.y); ctx.lineTo(p.x, p.y + k); ctx.lineTo(p.x - k, p.y); ctx.closePath();
-      ctx.strokeStyle = ACCENT2; ctx.lineWidth = Math.max(1.5, s * 0.08); ctx.stroke();
-    }
+    if(o.locations === "plain") { paintPlainMarker(ctx, p, s, col); continue; }
+    paintMarker(ctx, p, s, L.type, col, o.icons);
     if(o.routes && L.isStart) { ctx.beginPath(); ctx.arc(p.x, p.y, rad + Math.max(3, s * 0.25), 0, Math.PI * 2); ctx.strokeStyle = TEXT; ctx.lineWidth = 1.5; ctx.stroke(); }
     if(L === o.selected) { ctx.beginPath(); ctx.arc(p.x, p.y, rad + Math.max(5, s * 0.45), 0, Math.PI * 2); ctx.strokeStyle = ACCENT; ctx.lineWidth = 2; ctx.stroke(); }
     if(o.labels && s >= 11) label(ctx, L.name ? `${L.name} (${L.type})` : L.type, p.x, p.y + rad + 3, Math.min(14, s * 0.7), "400", TEXT);

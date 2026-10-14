@@ -30,7 +30,7 @@
   <li>a journal in the <em>Regions</em> folder, which opens;</li>
   <li>a Scene in the <em>Region Scenes</em> folder, which you are taken to;</li>
   <li>a RollTable per section in <em>Region Tables</em>, in a folder named for the region;</li>
-  <li>an Actor called <em>Party</em>, the first time only. Every region's Scene uses it.</li>
+  <li>an Actor called <em>Party</em>, the first time only. Every region's Scene uses it. The Scene is made with no Party token: drag the Party actor onto the hex where the party starts.</li>
 </ul>
 <p>Details are rolled once, when you create the region. Clicking Create region again makes a second copy.</p>
 
@@ -44,32 +44,46 @@
 <p>Locations, sections and routes link to each other, so you can follow the party's path page by page.</p>
 
 <h2>The Scene</h2>
-<p>The map is painted into the Scene. It shows the ground, each Landscape's pattern, lighter ground for higher land, the location icons and the landmark stars. The painted map has no names. One hex is one day's travel. The Scene is not active and not in the navigation bar, so activate it when the party sets out.</p>
+<p>The map is painted into the Scene. It shows the ground, each Landscape's pattern, lighter ground for higher land and the landmark stars. Each location is painted only as a small plain disc: players can see that a place is there, but not what it is. The painted map has no names. One hex is one day's travel. The Scene is not active and not in the navigation bar, so activate it when the party sets out.</p>
 <ul>
-  <li><strong>The Party token</strong> starts at the first location. It sees one hex, which is the neighbouring hexes. Players own the Party actor as Observers, so they see what it sees, and you move it. Ground they have seen stays on the map. Ground they have not seen stays black. To let them see farther, change the token's Vision Range.</li>
+  <li><strong>The Party token</strong>: drag the Party actor from the Actors directory onto the hex where the party starts. The token sees one hex, which is the neighbouring hexes. Players own the Party actor as Observers, so they see what it sees, and you move it. Ground they have seen stays on the map. Ground they have not seen stays black. To let them see farther, change the token's Vision Range. To uncover ground the party has only heard of, drop a second Party token there for a moment and delete it.</li>
   <li><strong>Pins</strong>: each location, landmark and route has a map pin. A route's pin sits halfway along it: a signpost, or a red hazard sign for a hazardous route. Double-click a pin to open its page. As on vault Scenes, pins show only while the <strong>Journal Notes</strong> tool is active, unless you turn on Toggle Notes Display (chapter 9). Players never see them.</li>
   <li><strong>Routes</strong> start hidden from players. Reveal a route when the party finds it or learns of it: click the eye beside any link to its page, or click <strong>Reveal on the map</strong> on the route's page. <strong>Hide from players</strong> hides it again. Players see a revealed route only where the party has looked. For a route they know in advance, hand them a map.</li>
   <li><strong>Hazards stay secret</strong>: a revealed hazardous route looks like a safe one to players. When they know of the danger, click <strong>Show its hazard</strong> on the route's page to draw it red. While a hazardous route is hidden, it is drawn red as your reminder.</li>
 </ul>
 <p>Players can read <strong>Vaarn Region Map Legend</strong>, a compendium that explains a region map's patterns, icons and marks.</p>
 
+<h2>Showing places to players</h2>
+<p>Every location starts hidden. You show it from the box at the top of its page, when the party sees it or learns of it:</p>
+<ul>
+  <li><strong>Reveal type</strong>: players see the place's icon over its plain disc.</li>
+  <li><strong>Reveal name</strong>: players see its name under it.</li>
+  <li><strong>Reveal both</strong>: both in one click. Each button becomes <strong>Hide</strong> once used.</li>
+</ul>
+<p>The eye beside any link to a location page, on the Overview or a section's page, shows the place at a glance: crossed out when hidden, faded when only its type or its name is shown, open when both are. Click it to reveal both, or to hide both once both are shown. You see every place on the map, faded until players can see it too.</p>
+<p>A revealed icon shows only where the party has looked, like the ground. A revealed name shows everywhere, even on ground the party has never seen, so it can mark a place they have heard of: they know what it is called and roughly where it lies, and its icon appears when they come near.</p>
+<p><strong>A place within a place.</strong> When a location's page rolls another place into it (a vault below a settlement, a bandit camp in a ruin), that place gets its own <strong>Reveal the ...</strong> button on the page. Reveal them in the order the party discovers them. The first one revealed sits in the middle of the location. Each one revealed after it is a smaller icon just outside, joined to it by a short line. The name under the place is the location's own, except when a built settlement is in the middle: then it is the settlement's name, the one the party hears on arriving.</p>
+<p><strong>A settlement's own map.</strong> Revealing a settlement whose town has been built (a Settlement location, or a settlement found inside another place) puts the town's Scene in the players' navigation bar, so they can open it and see the places you have shown there. Hiding it takes the Scene off their bar again.</p>
+<p>A region made before these controls existed keeps its painted icons, and its pages have no reveal box.</p>
+
 <h2>Encounters</h2>
 <p>Each section's encounter table starts as the book's encounter table for its Landscape. Local factions take the lowest numbers: a section with a Bandit Camp gets Bandits, one with a Faa Nomad Camp gets Faa Nomads, and so on. A section named for a famous monster has that monster at the top. The section's page shows the table in a box at the top of the page:</p>
 <ul>
   <li><strong>Die</strong>: the die the table rolls. A smaller die reaches only the lower, easier entries. The famous monster always stays at the top.</li>
   <li><strong>Open the RollTable</strong>: change the entries in Foundry's own table editor. The page and every roll use your changes.</li>
-  <li><strong>Roll an encounter (dN)</strong>: rolls the table and offers <strong>Spawn one</strong> if it names a Bestiary creature. You get the same button if you roll the RollTable from Foundry's table window.</li>
+  <li><strong>Roll an encounter (dN)</strong>: rolls the table and offers <strong>Spawn one</strong> if it names a Bestiary creature. You get the same button if you roll the RollTable from Foundry's table window. A result with no stat block, such as Lost NPC or Rival Adventurers, gets a button for its generator instead (chapter 7). The card also has <strong>Make a battle scene</strong>, which opens the battle map preview on the section's Landscape (chapter 7). Every encounter also says what the creatures were doing when the party arrived, rolled on the book's 2d6 Encounter Activity table. <em>In Combat</em> and <em>Chasing / Fleeing</em> roll the table again for the opponent, or the quarry or pursuer, with its own Spawn button.</li>
   <li><strong>The party is in this section: record it</strong>: tells the Exploration Clock where the party is.</li>
 </ul>
-<p>With the clock's Where set to Desert and a section recorded, every desert Encounter rolls that section's table and an Omen names a creature from it (chapter 3). You can also set it from <strong>Party section</strong> in the clock window. <strong>Clear</strong> unsets it, and Encounters go back to the book's table.</p>
+<p>With the clock's Where set to Desert and a section recorded, every desert Encounter rolls that section's table and an Omen names a creature from it. The omen is kept and offered at the next Encounter (chapter 3). You can also set it from <strong>Party section</strong> in the clock window. <strong>Clear</strong> unsets it, and Encounters go back to the book's table.</p>
 
 <h2>Filling in places as the party arrives</h2>
 <p>Whatever needs a token or a sheet is made only when you ask, from buttons on the pages:</p>
 <ul>
   <li><strong>Spawn one ...</strong>: a button for every Bestiary creature a page names. It makes the creature in <em>Generated Creatures</em>.</li>
   <li><strong>Generate this vault...</strong> on a Vault's page opens the Vault Settings Tuner (chapter 9), set up for this location. The vault it makes is linked from the page.</li>
-  <li><strong>Build this settlement</strong> on a Settlement's page makes the whole town from the overview on the page: its journal and its map, as Generate Settlement does (chapter 11). The town is named as the page names it, and its location suits the section's landscape. The settlement is linked from the page.</li>
-  <li><strong>Roll the lair</strong> on a route whose hazard is a Lair rolls the Lair generator onto the page, with Spawn buttons for what lives there.</li>
+  <li><strong>Build this settlement...</strong> on a Settlement's page opens Generate Settlement (chapter 11) on the page's settlement, so you can arrange its places and its map first. Its rolls are the page's, so the seed can't be changed. <strong>Create settlement</strong> makes the town's journal and map, named as the page names it, and links it from the page.</li>
+  <li><strong>Roll the lair</strong> on a route whose hazard is a Lair rolls the Lair generator onto the page, with Spawn buttons for what lives there. A lair's inhabitants, location and omen come from one line of the table, so they belong together.</li>
+  <li><strong>Follow-up rolls</strong>: a box of buttons for every result on a page that names something the system can make: an item, a creature, a faction, or another place. A place beside or inside this one (a Grave Near a Ruin, a vault entrance Below a Settlement) is rolled into the page as its own section, which can be revealed on the map on its own. A settlement found this way opens Generate Settlement with a free seed.</li>
   <li><strong>Make an NPC here</strong> on a location's page runs Generate NPC. The <strong>Other...</strong> list beside it runs another maker instead: the character creator, a follower or mercenary, a companion, a rival adventurer, a monster or a Quantum Daemon. The next Actor you make is listed under <em>People here</em> on the page. <strong>Cancel</strong> stops waiting.</li>
 </ul>
 
@@ -78,7 +92,7 @@
   <li>Run <strong>Generate Region</strong>, name the region and leave Locations at 6. Hover over the map.</li>
   <li>Click a location and change its type to Settlement. Click a safe route and tick Hazardous.</li>
   <li>Click <strong>Create region</strong>. Open a location page and the route page linked from it.</li>
-  <li>On the Scene, click the eye beside that route on the Overview and watch the route appear. Move the Party token one hex along it.</li>
+  <li>On the Scene, drag the Party actor onto a hex beside a location. On that location's page, click <strong>Reveal both</strong> and watch its icon and name appear. Click the eye beside a route from it on the Overview, and move the Party token one hex along the route.</li>
   <li>Open a section page, set the die to d6, and click <strong>Roll an encounter</strong>. Click <strong>The party is in this section: record it</strong>.</li>
   <li>Open the Exploration Clock, set Where to Desert, check that Party section names that section, and click <strong>Start the day</strong> until the day's encounter check turns up an Encounter. The whispered card names the entry from the section's table.</li>
 </ol>

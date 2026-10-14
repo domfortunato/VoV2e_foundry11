@@ -27,6 +27,7 @@ import {
   buildCodex, buildElixir, buildGift, buildStartingImplant, buildAdvancedImplant, implantCapsuleData
 } from "../item/loot-builders.js";
 import { d } from "./chargen-app.js";
+import { asFound } from "../item/identification.js";
 
 const FLAG_SCOPE = "vaarn";
 export const CACHE_FLAG = "cache";
@@ -125,18 +126,20 @@ export function sizeLabel(type, sizeIndex)
  * Roll a cache and create it as a GM-only container actor, stocked. Posts
  * the roll-by-roll summary to the GM only — the players have not found it.
  */
-export async function createCache(type, sizeIndex)
+export async function createCache(type, sizeIndex, { label = "", folder = null } = {})
 {
   const { items, log } = await rollCache(type, sizeIndex);
   const size = sizesOf(type)[sizeIndex];
 
   const actor = await Actor.create({
-    name: `${size} ${type} Cache`,
+    name: `${size} ${type} Cache${label ? ` (${label})` : ""}`,
+    folder,
     type: "container",
     img: "icons/svg/chest.svg",
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     flags: { [FLAG_SCOPE]: { [CACHE_FLAG]: { type, size } } },
-    items
+    // a find: its Exotica start unidentified (Exotica Identification, RULED 2026-10-11)
+    items: asFound(items)
   });
 
   const lines = log.map(l =>
@@ -160,7 +163,7 @@ export async function createCache(type, sizeIndex)
  * { column, roll, cell }; actor the container or cache created; names the
  * Items in it (empty for a cache, whose own summary lists them).
  */
-export async function createTreasureRoom(depth)
+export async function createTreasureRoom(depth, { label = "", folder = null } = {})
 {
   const steps = [];
   let column = treasureRoomColumn(depth);
@@ -176,7 +179,7 @@ export async function createTreasureRoom(depth)
   }
 
   if(entry.kind === "cache")
-    return { steps, actor: await createCache(entry.type, entry.sizeIndex), names: [] };
+    return { steps, actor: await createCache(entry.type, entry.sizeIndex, { label, folder }), names: [] };
 
   const { count, roll } = resolveCell(String(entry.count));
   if(roll) steps.push({ column: null, roll: null, cell: roll });
@@ -184,12 +187,17 @@ export async function createTreasureRoom(depth)
   for(let i = 0; i < count; i++) items.push(...await PER_UNIT[entry.itemKind]());
 
   const actor = await Actor.create({
-    name: `Treasure Room (Depth ${depth})`,
+    // Named for its room when a vault page rolls it (Matt, 2026-10-11): six
+    // "Treasure Room (Depth 1)" could not be told apart. A roll with no room
+    // (Generate Room Contents) keeps the depth.
+    name: `Treasure Room (${label || `Depth ${depth}`})`,
+    folder,
     type: "container",
     img: "icons/svg/chest.svg",
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     flags: { [FLAG_SCOPE]: { [CACHE_FLAG]: { type: "Treasure Room", size: column } } },
-    items
+    // a find: its Exotica start unidentified (Exotica Identification, RULED 2026-10-11)
+    items: asFound(items)
   });
   return { steps, actor, names: items.map(i => i.name) };
 }

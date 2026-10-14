@@ -36,6 +36,9 @@ import { ADVANCED_EXOTICA } from "../actor/advanced-exotica-data.js";
 import { vaultCheckExtra, vaultExtra, partyLocation, vaultLevels, setPartyLocation, locationOptions, OTHER_VAULT,
          LOCATION_HOOK } from "../vault/vault-encounters.js";
 import { regionCheckExtra, partySection, regionSections, setPartySection, SECTION_HOOK } from "../region/region-encounters.js";
+import { pendingOmen, dismissOmen, OMEN_HOOK } from "./pending-omen.js";
+import { partySettlement, setPartySettlement, PARTY_SETTLEMENT_HOOK } from "../settlement/settlement-encounters.js";
+import { settlementCheckExtra, rollSettlementChange, offerCarousing } from "../settlement/settlement-clock.js";
 
 const SCOPE = "vaarn";
 const SETTING_ENV   = "explorationEnvironment";
@@ -60,7 +63,9 @@ export function currentEnvironment()
 
 export const ENVIRONMENTS = {
   vault:  { label: "Vault",  table: "General Encounters" },
-  desert: { label: "Desert", table: "Desert Exploration Encounters" }
+  desert: { label: "Desert", table: "Desert Exploration Encounters" },
+  // Settlement Clock Environment (RULED 2026-10-12, Matt): the desert's check; an Encounter rolls In Settlement
+  settlement: { label: "Settlement", table: "Desert Exploration Encounters" }
 };
 
 /**
@@ -192,7 +197,9 @@ export async function rollEncounterCheck(envKey, formula)
   const extra = text ? await vaultCheckExtra(ENVIRONMENTS[envKey] ? envKey : "vault", text) : "";
   // In the desert with the party's region section recorded, the same for that section's table (Region Generator).
   const regionLine = text ? await regionCheckExtra(envKey, text) : "";
-  return { roll, total: roll.total, text: (text ?? "<i>No result for this roll.</i>") + extra + regionLine };
+  // In a settlement, In Settlement Encounters on the party's settlement's die (Settlement Clock Environment).
+  const settlementLine = text ? await settlementCheckExtra(envKey, text) : "";
+  return { roll, total: roll.total, text: (text ?? "<i>No result for this roll.</i>") + extra + regionLine + settlementLine };
 }
 
 /**
@@ -258,6 +265,9 @@ export class VaarnExplorationClock extends Application
     // A new location, however it was set, brings back the short list.
     this._locationHookId = Hooks.on(LOCATION_HOOK, () => { this._showAllVaults = false; rerender(); });
     this._sectionHookId = Hooks.on(SECTION_HOOK, rerender);
+    // Pending Omen Encounter: the omen line follows the setting, however it was changed
+    this._omenHookId = Hooks.on(OMEN_HOOK, rerender);
+    this._settlementHookId = Hooks.on(PARTY_SETTLEMENT_HOOK, rerender);
     // ADDED 2026-09-13 with Vault Traversal Penalties. Darkness is derived
     // from the party's board entries, so a clock that only woke for the time
     // hook would show an enabled Search button after the lights went out —
@@ -278,6 +288,8 @@ export class VaarnExplorationClock extends Application
     Hooks.off(TIME_HOOK, this._timeHookId);
     Hooks.off(LOCATION_HOOK, this._locationHookId);
     Hooks.off(SECTION_HOOK, this._sectionHookId);
+    Hooks.off(OMEN_HOOK, this._omenHookId);
+    Hooks.off(PARTY_SETTLEMENT_HOOK, this._settlementHookId);
     Hooks.off("updateActor", this._actorHookId);
     for (const [h, id] of this._itemHookIds ?? []) Hooks.off(h, id);
     return super.close(options);
@@ -344,6 +356,19 @@ export class VaarnExplorationClock extends Application
       // the desert's procedures.
       isVault:  env === "vault",
       isDesert: env === "desert",
+      isSettlement: env === "settlement",
+      // Start the day runs in the desert and in a settlement (RULED 2026-10-12, Matt: weather and Vigilance too)
+      hasDayStart: env === "desert" || env === "settlement",
+      // Settlement Clock Environment: the generated settlement the party is in, also set on its Overview
+      settlementLocation: (() =>
+      {
+        const here = partySettlement();
+        return {
+          label: here ? here.journal.name : null,
+          options: game.journal.filter(j => j.getFlag("vaarn", "settlement")).sort((a, b) => a.name.localeCompare(b.name))
+            .map(j => ({ value: j.id, label: j.name, selected: here?.journal.id === j.id }))
+        };
+      })(),
       encumbered: enc,
       // The nudge the Encumbrance Penalty row asked this one to carry.
       // It states the option and stops; it never changes `dice` itself.
@@ -379,6 +404,8 @@ export class VaarnExplorationClock extends Application
           options: locationOptions(vaultLevels(), here, !!this._showAllVaults)
         };
       })(),
+      // Pending Omen Encounter (RULED 2026-10-12, Matt): the omen a Clock Omen left, until used or dismissed
+      pendingOmen: (() => { const o = pendingOmen(); return o ? { name: o.name, where: o.where } : null; })(),
       // Region Generator: the section of a generated region the party is in, read while the clock is in the Desert.
       regionLocation: (() =>
       {
@@ -426,6 +453,15 @@ export class VaarnExplorationClock extends Application
       await setPartySection(journalId || null, section);
     });
     html.find(".vaarn-clock-region-clear").click(async () => { await setPartySection(null); });
+    html.find(".vaarn-clock-omen-dismiss").click(async () => { await dismissOmen(); });
+    html.find(".vaarn-clock-settlement-location").change(async ev => { await setPartySettlement(ev.currentTarget.value || null); });
+    html.find(".vaarn-clock-settlement-clear").click(async () => { await setPartySettlement(null); });
+    html.find(".vaarn-clock-settlement-changes").click(async ev =>
+    {
+      ev.currentTarget.disabled = true;
+      try { await rollSettlementChange(); } finally { ev.currentTarget.disabled = false; }
+    });
+    html.find(".vaarn-clock-carouse-offer").click(async () => { await offerCarousing(); });
 
     html.find(".vaarn-clock-auto").change(async ev =>
     {

@@ -20,13 +20,15 @@
  */
 
 import { createRoomDocuments, lairLines, treasureLines, specialLines } from "./room-contents.js";
+import { vaultLevelFolderId, folderPathOf } from "./vault-folder.js";
 import { SPECIAL_FOLLOW_UPS } from "./special-rooms.js";
 
 // The "not yet rolled" line roomLines writes. Foundry may store the arrow as
 // the character itself rather than &rarr;.
 const PENDING_LINE = {
-  // A lair rolled as text at generation says what it holds before "not yet spawned".
-  lair: depth => new RegExp(`<p><b>(?:&rarr;|→) Lair \\(Depth ${depth}\\):</b> (?:not yet rolled|[^<]*? - not yet spawned)</p>`),
+  // A lair rolled as text at generation says what it holds before "not yet spawned", and any Omen lines after it
+  // (Vault Lair Omen, 2026-10-12) go with it - the spawned lines write them again.
+  lair: depth => new RegExp(`<p><b>(?:&rarr;|→) Lair \\(Depth ${depth}\\):</b> (?:not yet rolled|[^<]*? - not yet spawned)</p>(?:<p><b>Omen:</b>[^<]*</p>)*`),
   treasure: depth => new RegExp(`<p><b>(?:&rarr;|→) Treasure Room \\(Depth ${depth}\\):</b> not yet rolled</p>`),
   // A special room's item or daemon (Special Room Follow-ups), by the name the table prints.
   special: (depth, name) => new RegExp(`<p><b>(?:&rarr;|→) ${String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:</b> not yet created</p>`)
@@ -68,9 +70,10 @@ export async function rollPending(page, what, { restoreView = true } = {})
   try
   {
     await page.update({ [`flags.vaarn.vaultRoom.${what}`]: "rolling" });
+    const folder = await vaultLevelFolderId(page.parent.name, f.level);
     const room = await createRoomDocuments({ follow: { lair: what === "lair", treasure: what === "treasure" },
                                              lairPlan: what === "lair" ? (f.lairPlan ?? null) : null,
-                                             specialCreate: what === "special" ? f.specialName : null }, f.depth, { label: page.name });
+                                             specialCreate: what === "special" ? f.specialName : null }, f.depth, { label: page.name, folder });
     created = true;
     const lines = what === "lair" ? lairLines(room.lair, f.depth).page
                 : what === "treasure" ? treasureLines(room.treasure).page
@@ -179,10 +182,16 @@ export function registerVaultControls()
   Hooks.on("renderJournalPageSheet", (sheet, html) =>
   {
     if(!game.user.isGM || sheet.isEditable) return;
-    const box = buttonsFor(sheet.document);
-    if(!box) return;
     const content = html.filter(".journal-page-content").add(html.find(".journal-page-content"));
-    (content.length ? content : html.last()).append(box);
+    const target = content.length ? content : html.last();
+    const box = buttonsFor(sheet.document);
+    if(box) target.append(box);
+    // A room whose Special Room is an Anomaly gets its effects' Follow-up rolls, as a region Anomaly does (2026-10-11).
+    if(sheet.document.getFlag("vaarn", "vaultRoom")) import("../region/follow-up.js").then(({ followUpBox }) =>
+    {
+      const f = followUpBox(sheet.document);
+      if(f) target.append(f);
+    });
   });
 }
 
@@ -223,24 +232,32 @@ function encounterButtons(page, enc)
     ui.notifications.info(`Encounter on level ${enc.level}: ${roll.total} - ${e.name}, from ${where}.`);
     const out = box.find(".vaarn-encounter-result").empty();
     out.append(`<b>${roll.total}: ${e.name}</b> `);
-    const spawn = $(`<button type="button" data-encounter="spawn">Spawn one ${e.name}</button>`);
-    spawn.click(async sev =>
+    const spawnOf = name =>
     {
-      sev.preventDefault();
-      sev.currentTarget.disabled = true;
-      try
+      const spawn = $(`<button type="button" data-encounter="spawn">Spawn one ${name}</button>`);
+      spawn.click(async sev =>
       {
-        const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
-        let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
-        if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
-        const actor = await spawnNamedCreature(e.name, { folder: folder.id });
-        if(!actor) throw new Error(`${e.name} is not in the Bestiary.`);
-        ui.notifications.info(`Spawned ${actor.name} in "Generated Creatures"; its sheet's Roll Encounter rolls how many.`);
-        actor.sheet.render(true);
-      }
-      catch(err) { console.error(err); ui.notifications.error(`That spawn failed: ${err.message}`); sev.currentTarget.disabled = false; }
-    });
-    out.append(spawn);
+        sev.preventDefault();
+        sev.currentTarget.disabled = true;
+        try
+        {
+          const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+          const actor = await spawnNamedCreature(name, { folder: await vaultLevelFolderId(page.parent.name, enc.level) });
+          if(!actor) throw new Error(`${name} is not in the Bestiary.`);
+          ui.notifications.info(`Spawned ${actor.name} in "${folderPathOf(actor)}"; its sheet's Roll Encounter rolls how many.`);
+          actor.sheet.render(true);
+        }
+        catch(err) { console.error(err); ui.notifications.error(`That spawn failed: ${err.message}`); sev.currentTarget.disabled = false; }
+      });
+      return spawn;
+    };
+    out.append(spawnOf(e.name));
+    // Encounter Activity Roll (RULED 2026-10-12, Matt): what it was doing, and an opponent or quarry rolled again here
+    const { rollActivityWith, activityHtml } = await import("../actor/encounter-activity.js");
+    const { activity, other } = await rollActivityWith(enc.entries);
+    const line = $(activityHtml(activity, other && { name: other.name }));
+    if(other) line.append(" ", spawnOf(other.name));
+    out.append(line);
   });
   return box;
 }

@@ -217,6 +217,20 @@ function sectionBox(page)
     const out = box.find(".vaarn-encounter-result").empty();
     out.append(`<b>d${entries.length} = ${total}: ${entry.text}</b> `);
     if(entry.creature) out.append(spawnButton(entry.creature, entry.text));
+    // a result with no stat block gets its generator (Activity Line Generator Button, RULED 2026-10-13, Matt)
+    const { generatorButton } = await import("../actor/encounter-spawn.js");
+    if(entry.generator) out.append(generatorButton(entry.generator));
+    // Encounter Activity Roll (RULED 2026-10-12, Matt): what it was doing, and an opponent or quarry rolled again here
+    const { rollActivityWith, activityHtml } = await import("../actor/encounter-activity.js");
+    const { activity, other } = await rollActivityWith(entries);
+    const line = $(activityHtml(activity, other && { name: other.text }));
+    if(other?.creature) line.append(" ", spawnButton(other.creature, other.text));
+    if(other?.generator) line.append(" ", generatorButton(other.generator));
+    out.append(line);
+    // a battle Scene on this section's Landscape (Battle Scenes from Section, chunk 4)
+    const { battleButton } = await import("../battle/battle-buttons.js"), { landscapeOfSectionText } = await import("../battle/battle-scene.js");
+    const landscape = landscapeOfSectionText(page.text.content) ?? "Random";
+    out.append($(`<div></div>`).append(battleButton(landscape, `${page.parent.name}, ${page.name} (${landscape}).`)));
   });
   // step E: the section's RollTable - its die (d4 up to the table's size), a link, and the entries the die reaches
   if(f.rollTable)

@@ -27,11 +27,63 @@
 const item = builder => ({ kind: "item", builder });
 const composite = key => ({ kind: "composite", key });
 const place = type => ({ kind: "place", type });
+// A goal the region may already hold (Nested Generator Rolls, RULED 2026-10-11): point at a location of that type in
+// the region, and roll one only when there is none.
+const seek = type => ({ kind: "place", type, seek: true });
 const DRUG = item("buildDrug"), EXOTICA = item("buildAdvancedExotica"), IMPLANT = item("buildAdvancedImplant");
-const GIFT = item("buildGift"), MUTATION = item("buildMutation");
+const GIFT = item("buildGift"), MUTATION = item("buildMutation"), POISON = item("buildPoison");
 const MONSTER = { kind: "monster" }, DAEMON = { kind: "daemon" }, VAULT = { kind: "vault" };
 const TITAN = { kind: "faction", faction: "Titan Cults" };
 const AUTARCH = composite("autarchs"), PETTY_GOD = composite("petty_gods");
+
+/**
+ * CHAT CARD FOLLOW-UP BUTTONS (foundry-system-index.csv row of that name, RULED 2026-10-11, Matt): the results a chat
+ * card can make, by the card's source - "narrative:<generator key>" for Generate Narrative's cards, read by label and
+ * whole value as a page is; "table:<RollTable name>" for a drawn table's card, whose results are sentences, so each
+ * key is a phrase the result's text contains. Only the results Matt ruled (Nested Generator Rolls chunk D).
+ */
+const ANY_EXOTICA = item("buildAnyExotica");
+export const CARD_FOLLOW_UPS = {
+  "narrative:minor_factions": {
+    "Assets": { "Owns Item of Exotica": ANY_EXOTICA, "Private Oracle": place("Oracle's Sanctum"), "Pact with Quantum Daemon": DAEMON },
+  },
+  "narrative:trade_caravans": {
+    "Problem": { "Pursued by Monster": MONSTER, "Pursued by Bandits": { kind: "creature", name: "Bandit" } },
+  },
+  "table:Desert Foraging": { "": {
+    "two drunken cacklemaw butchers": { kind: "creature", name: "Cacklemaw" },
+    "a Small Survival Cache": { kind: "cache", type: "Survival", size: "Small" },
+    "a herd of 2d6 Feastbeasts": { kind: "creature", name: "Feastbeast" },
+    "a Medium Survival Cache": { kind: "cache", type: "Survival", size: "Medium" },
+    "teaches a random Mystic Gift": GIFT,
+    "a Large Survival Cache": { kind: "cache", type: "Survival", size: "Large" },
+    "You find a Zorse, lost and sun-crazed": { kind: "creature", name: "Zorse", steed: true },
+    "d8 Trade Goods": { kind: "item", builder: "buildTradeGood", count: "1d8" },
+    "a previously unmapped Oasis": place("Oasis"),
+    "an Extra-Large Survival Cache": { kind: "cache", type: "Survival", size: "Extra-Large" },
+  } },
+  "table:Carousing": { "": {
+    "roll d10 on the Wounds table": { kind: "roll", what: "wounds" },
+    "Roll on the Psychic Gleam table": { kind: "roll", what: "gleam" },
+    "possession of a rare book": item("buildBook"),
+    "Roll on the Fine Art table": item("buildFineArt"),
+    "Roll a new Mystic Gift": GIFT,
+    "a brand-new item of Exotica": ANY_EXOTICA,
+  } },
+};
+
+/** What a card offers: [{ label, value, followUp }]. A labelled source reads the card's lines; a table, its text. */
+export function cardFollowUps(source, { html = "", text = "" } = {})
+{
+  const byLabel = CARD_FOLLOW_UPS[source];
+  if(!byLabel) return [];
+  if(byLabel[""]) return Object.entries(byLabel[""]).filter(([phrase]) => text.includes(phrase)).map(([value, followUp]) => ({ label: "", value, followUp }));
+  const out = [];
+  for(const [label, line] of pageLines(html))
+    for(const [value, followUp] of Object.entries(byLabel[label] ?? {}))
+      if(`; ${line}; `.includes(`; ${value}; `)) out.push({ label, value, followUp });
+  return out;
+}
 
 export const FOLLOW_UPS = {
   "Ruin": {
@@ -59,10 +111,10 @@ export const FOLLOW_UPS = {
   },
   "Grave": {
     "Grave For": { "Autarch": AUTARCH, "Autarch's Consort": AUTARCH },
+    // a second place beside this one (Nested Generator Rolls, RULED 2026-10-11)
+    "Location": { "Near Wreck": place("Wreck"), "Near Oasis": place("Oasis"), "Near Ruin": place("Ruin"), "Near Holy Place": place("Holy Place"),
+      "Near Settlement": place("Settlement") },
     "Grave Quirk": { "Hideout for Bandits": place("Bandit Camp"), "Entrance to Vault": VAULT, "Monster Lair": place("Lair") },
-  },
-  "Cacklemaw Den": {
-    "They Want": { "Drugs": DRUG },
   },
   "Wreck": {
     "Cargo": { "Cyborg Parts": IMPLANT, "Exotica": EXOTICA },
@@ -74,14 +126,16 @@ export const FOLLOW_UPS = {
     "The Oracle": { "Addicted to Drug": DRUG },
     "Divination Method": { "Captive Quantum Daemon": DAEMON },
     "They Want": { "Object Stolen from Distant Archive": place("Archive"), "A Quantum Daemon Killed": DAEMON },
+    "Sanctum Location": { "Beside Oasis": place("Oasis") },
   },
   "Science-Mystic's Abode": {
-    "They Want": { "Armed Escort to Explore a Distant Vault": VAULT },
+    "They Want": { "Armed Escort to Explore a Distant Vault": VAULT, "A Fabled Chemical Substance, Found In Nearby Ruin": place("Ruin") },
   },
   "Hegemony Outpost": {
     "Unit Type": { "D6 Deserters (as Bandits)": place("Bandit Camp") },
   },
   "Fortress": {
+    "Location": { "Guarding Oasis": place("Oasis") },
     "Garrisoned By": { "Bandits": place("Bandit Camp"), "Titan Cult": TITAN, "Quantum Daemon Cult": DAEMON },
     "Fortress Quirk": { "Birthplace of Autarch": AUTARCH, "Once Imprisoned Autarch": AUTARCH, "Contains Archive": place("Archive"),
       "Secret Holy Place": place("Holy Place"), "Quantum Daemon Trapped Here": DAEMON, "Entrance to Vault": VAULT, "Hidden Monster Lair": place("Lair") },
@@ -89,12 +143,33 @@ export const FOLLOW_UPS = {
   "Trade Post": {
     "Who Trades Here?": { "Servants of a Petty God": PETTY_GOD, "Titan Cultists": TITAN },
     "What Is Traded?": { "Psychedelics": DRUG, "Exotica": EXOTICA },
+    "Location": { "Near Faa Nomad Camp": place("Faa Nomad Camp"), "Near Wreck": place("Wreck"), "Near Holy Place": place("Holy Place"),
+      "By Oasis": place("Oasis"), "Inside Ruin": place("Ruin"), "Near Hegemony Camp": place("Hegemony Outpost") },
   },
   "Archive": {
     "They Want": { "Monster Lair Removed From Archive": place("Lair"), "Vault Beneath Archive Explored": VAULT },
   },
+  // JADE IBIS's Location column (Matt, 2026-10-11): the seven results the book marks with a page reference roll that
+  // place. The others - a Burned Archive, a Polluted Oasis, a Looted Grave - are ruins of a place and roll nothing.
+  "Cacklemaw Den": {
+    "They Want": { "Drugs": DRUG },
+    "Location": { "Guarding Anomaly": place("Anomaly"), "Captured Fortress": place("Fortress"), "Ruin": place("Ruin"),
+      "Science-Mystic's Abode": place("Science-Mystic's Abode"), "Wreck": place("Wreck"), "Lair of Slain Monster": place("Lair"),
+      "Entrance to Vault": VAULT },
+  },
   "Bounty Hunter's Camp": {
     "The Hunter": { "Sacred Assassin": composite("assassins") },
+    "They Want": { "Help Capturing Science-Mystic Alive": seek("Science-Mystic's Abode"), "Help Killing Dangerous Monster": seek("Lair") },
+  },
+  // A vault room page (Nested Generator Rolls chunk C, RULED 2026-10-11): its Room Feature and Trinket lines. The
+  // Depth 10 Monster is ONE creature in a stasis tube, not a lair group, from the Depth 10 column in any vault.
+  "Vault Room": {
+    "Room Feature": { "Autarch Clone, in Stasis Tube": AUTARCH, "Depth 10 Monster, in Stasis Tube": { kind: "depthCreature", depth: 10 } },
+    "Trinket": { "Plastic Pouch Containing a Drug": DRUG, "Vial of Poison": POISON },
+  },
+  // a region Vault's entrance under another place (Nested Generator Rolls, RULED 2026-10-11)
+  "Vault": {
+    "Vault Entrance": { "Below Arcology": place("Arcology"), "Below Settlement": place("Settlement"), "Below Ruin": place("Ruin") },
   },
   "Anomaly": {
     "Primary Effect": { "Implants Mystic Gifts": GIFT, "Creates Monsters": MONSTER },
@@ -118,10 +193,11 @@ export const FOLLOW_UPS = {
       "Fortress": place("Fortress") },
   },
   "Settlement Asset": {
-    "Major Asset": { "Vault Entrance": VAULT },
+    // one Elixir per press: "Wondrous Elixirs of all kinds" (Nested Generator Rolls chunk D, RULED 2026-10-11)
+    "Major Asset": { "Vault Entrance": VAULT, "Master Alchemist's Workshop": item("buildElixir") },
   },
   "Settlement Problem": {
-    "Major Problem": { "Rapacious Local Monsters": place("Lair"), "Banditry": place("Bandit Camp") },
+    "Major Problem": { "Rapacious Local Monsters": place("Lair"), "Banditry": place("Bandit Camp"), "Quantum Daemon Curse": DAEMON },
   },
 };
 
@@ -134,15 +210,18 @@ export function followUpLabel(f)
   switch(f.kind)
   {
     case "item": return { buildDrug: "Generate the drug", buildAdvancedExotica: "Generate the Exotica", buildAdvancedImplant: "Generate the implant",
-      buildGift: "Generate the Mystic Gift", buildMutation: "Generate the mutation" }[f.builder] ?? "Generate it";
+      buildGift: "Generate the Mystic Gift", buildMutation: "Generate the mutation", buildPoison: "Generate the poison", buildElixir: "Generate an Elixir", buildAnyExotica: "Generate the Exotica",
+      buildBook: "Generate the book", buildFineArt: "Generate the Fine Art", buildTradeGood: `Generate ${f.count ?? "a"} Trade Goods` }[f.builder] ?? "Generate it";
+    case "depthCreature": return `Spawn a Depth ${f.depth} creature`;
+    case "roll": return { wounds: "Roll the Wound", gleam: "Roll the Gleam Test" }[f.what] ?? "Roll it";
     case "monster": return "Generate the monster";
     case "daemon": return "Generate the Quantum Daemon...";
     case "composite": return { autarchs: "Roll the Autarch", petty_gods: "Roll the Petty God", assassins: "Roll the assassin", trade_caravans: "Roll the caravan" }[f.key] ?? "Roll it";
-    case "cache": return `Generate the ${f.type.toLowerCase()} cache...`;
     case "vault": return "Generate the vault...";
     case "faction": return `Open ${f.faction}`;
     case "creature": return `Spawn a ${f.name}`;
-    case "place": return f.type === "Settlement" ? "Build the settlement" : `Roll the ${f.type}`;
+    case "cache": return f.size ? `Generate the ${f.size.toLowerCase()} ${f.type.toLowerCase()} cache` : `Generate the ${f.type.toLowerCase()} cache...`;
+    case "place": return f.seek ? `Find or roll the ${f.type}` : f.type === "Settlement" ? "Build the settlement..." : `Roll the ${f.type}`;
     default: return null;
   }
 }
@@ -154,7 +233,8 @@ const unescape = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&
  */
 export function pageLines(html)
 {
-  return [...String(html ?? "").matchAll(/<p><(b|strong)>([^<]+?):<\/\1>\s*([^<]*)<\/p>/g)].map(m => [unescape(m[2]).trim(), unescape(m[3]).trim()]);
+  return [...String(html ?? "").matchAll(/<p><(b|strong)>([^<]+?):<\/\1>\s*([^<]*)<\/p>/g)]
+    .map(m => [unescape(m[2]).replace(/^(?:&rarr;|→)\s*/, "").trim(), unescape(m[3]).trim()]);
 }
 
 /**
@@ -227,7 +307,7 @@ export function pageFollowUps(html, pageType)
     {
       // a place is made once: its section exists - or, for a Settlement, which is its own journal, its Made here line
       const made = f.followUp.kind === "place" && (segs.some(s => s.parent === i && s.from === `${f.label}: ${f.value}`)
-        || (f.followUp.type === "Settlement" && String(html ?? "").includes(`(from ${f.label}: ${f.value})`)));
+        || ((f.followUp.type === "Settlement" || f.followUp.seek) && String(html ?? "").includes(`(from ${f.label}: ${f.value})`)));
       if(!made) out.push({ segment: i, segType: seg.type, ...f });
     }
   });

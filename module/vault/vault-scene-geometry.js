@@ -4,7 +4,8 @@
  *
  * RULED 2026-09-27 (Matt): one hex Scene per level, 100 px hexes of 5 ft. One
  * lattice step of the layout is 13 map hexes. A room is its rolled Room Shape
- * at a flat d8+2 hexes across, turned to a random angle; so the two largest
+ * at d6+4 hexes across, no smaller than its shape's own minimum (SHAPE_MIN_SIZE,
+ * RULED 2026-10-12; d8+2 before), turned to a random angle; so the two largest
  * rooms side by side leave a 3-hex corridor. A corridor is a straight run of
  * hexes, one or two rows wide (50/50), and where it meets a room it is a door
  * or an open doorway (50/50). The map is an outline only - nothing marked.
@@ -21,15 +22,35 @@ export const STEP = 13;                       // map hexes per lattice step
 export const HEX = 100;                       // px, a hex flat to flat: the grid size
 export const ROW = HEX * Math.sqrt(3) / 2;    // px between two parallel rows of hexes
 const HEX_TALL = 2 * HEX / Math.sqrt(3);      // px, a hex point to point
-export const MIN_SIZE = 3, MAX_SIZE = 10;     // hexes across
+export const MIN_SIZE = 5, MAX_SIZE = 10;     // hexes across
 export const MARGIN = 800;                    // px of rock around a level
 export const IMAGE_CAP = 8192;                // px, the widest background image drawn
 export const CELL = 10;                       // px, the raster the outline is traced on
 
-/** A room's size: a flat d8+2 hexes across (RULED 2026-09-27, Matt). */
-export function rollRoomSize(random = Math.random)
+/**
+ * Each Room Shape's smallest size: the size at which it holds as much floor as a 5-hex Circle does (about 22 whole
+ * hexes), or the largest size when it never does (RULED 2026-10-12, Matt). Measured by counting hex centres inside
+ * each shape over random turns (2026-10-12); tools/test-vault-scene.mjs measures them again. A shape not listed starts
+ * at MIN_SIZE.
+ */
+export const SHAPE_MIN_SIZE = {
+  "Circle": 5, "Dome": 5, "Sphere": 5,
+  "Pentagon": 6, "Hexagon": 6, "Octagon": 6,
+  "Square": 7, "Rectangle": 7, "Oval": 7, "Cruciform": 7, "Cavernous": 7, "Starburst": 7,
+  "Semicircle": 8, "Apse": 8, "Hourglass": 8,
+  "Triangle": 9, "T-shaped": 9, "Z-shaped": 9,
+  "L-shaped": 10, "Crescent": 10
+};
+
+/**
+ * A room's size in hexes across. RULED 2026-10-12 (Matt), replacing the flat d8+2 of 2026-09-27, whose 3-hex rooms
+ * held too few tokens for a lair: a d6+4 (5 to 10), and a shape that holds less floor rolls evenly from its own
+ * smallest size up, so a narrow room is always drawn large. One roll either way.
+ */
+export function rollRoomSize(random = Math.random, shape = null)
 {
-  return MIN_SIZE + Math.floor(random() * (MAX_SIZE - MIN_SIZE + 1));
+  const min = Math.max(MIN_SIZE, SHAPE_MIN_SIZE[shape] ?? MIN_SIZE);
+  return min + Math.floor(random() * (MAX_SIZE - min + 1));
 }
 
 /* ---------- Room shapes ---------- */

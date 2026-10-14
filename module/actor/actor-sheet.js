@@ -663,6 +663,17 @@ export class KnaveActorSheet extends ActorSheet
       if(!lines) ui.notifications.warn(`${this.actor.name} has no encounter to roll.`);
     });
 
+    // Morale and Reaction, above the gate for the same reason (Matt,
+    // 2026-10-10, from a playtest where Morale did nothing on a Bestiary
+    // sheet). Both only post to chat. Reaction is GM-only already; Morale on a
+    // read-only sheet is the Referee's, so an observer cannot roll it.
+    html.find('.knave-morale-button').click(ev =>
+    {
+      if(!this.options.editable && !game.user.isGM) return ui.notifications.warn("Only the Referee rolls Morale for this creature.");
+      this._onMoraleCheck(ev);
+    });
+    html.find('.vaarn-reaction-button').click(() => openReactionDialog(this.actor));
+
     // Everything below here is only needed if the sheet is editable
     if (!this.options.editable) return;
 
@@ -729,9 +740,6 @@ export class KnaveActorSheet extends ActorSheet
         ...(["str", "dex", "con"].includes(ability) ? conditionSourceNames(this.actor, "disPhysicalSaves") : [])].join(", ")}.`);
       this._postRollNotes(this.actor, notes);
     });
-    html.find('.knave-morale-button').click(this._onMoraleCheck.bind(this));
-    // Reaction Roll Button (2026-10-05): the NPC sheet's GM-only reaction roll.
-    html.find('.vaarn-reaction-button').click(() => openReactionDialog(this.actor));
     html.find('.knave-flee-button').click(this._onFlee.bind(this));
     html.find('.knave-tox-save').click(this._onToxSave.bind(this));
     html.find('.knave-tox-roll').click(this._onToxRoll.bind(this));

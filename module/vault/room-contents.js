@@ -28,6 +28,8 @@
 import { CONTENTS_A, CONTENTS_B, ROOM_TYPES } from "../actor/room-contents-data.js";
 import { linkTo } from "../actor/room-journal.js";
 import { SPECIAL_FOLLOW_UPS, specialNameOf, rollSpecialText, createSpecialDocuments } from "./special-rooms.js";
+import { generatedCreaturesFolderId, folderPathOf } from "./vault-folder.js";
+import { lairOmenHtml } from "./lair-omen.js";
 
 const d = (n, random) => Math.floor(random() * n) + 1;
 
@@ -126,25 +128,26 @@ export async function rollRoomText(room, depth, { planLairs = false } = {})
 
 /**
  * Spawn the lair's creatures, create the treasure container, and make a special
- * room's item or daemon. Adds them to `room`. `label` names a special room's
- * container after the room (a vault page's name).
+ * room's item or daemon. Adds them to `room`. `label` names the treasure and
+ * special room containers after the room (a vault page's name). `folder` is the
+ * Actor folder all of it goes in (a vault's level, vault-folder.js); without
+ * one, creatures go in "Generated Creatures" and containers at the top.
  */
-export async function createRoomDocuments(room, depth, { label = "" } = {})
+export async function createRoomDocuments(room, depth, { label = "", folder = null } = {})
 {
   if(room.follow.lair)
   {
     const { rollAndSpawnLairInhabitants, spawnPlannedLair } = await import("/systems/vaarn/module/actor/lair-rooms-roller.js");
-    let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
-    if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
+    const folderId = folder ?? await generatedCreaturesFolderId();
     // A lair rolled earlier as text (a vault journal) spawns exactly what was rolled.
-    room.lair = room.lairPlan ? await spawnPlannedLair(room.lairPlan, folder.id) : await rollAndSpawnLairInhabitants(depth, folder.id);
+    room.lair = room.lairPlan ? await spawnPlannedLair(room.lairPlan, folderId) : await rollAndSpawnLairInhabitants(depth, folderId);
   }
   if(room.follow.treasure)
   {
     const { createTreasureRoom } = await import("/systems/vaarn/module/actor/treasure-cache.js");
-    room.treasure = await createTreasureRoom(depth);
+    room.treasure = await createTreasureRoom(depth, { label, folder });
   }
-  if(room.specialCreate && !room.special) room.special = await createSpecialDocuments(room.specialCreate, label);
+  if(room.specialCreate && !room.special) room.special = await createSpecialDocuments(room.specialCreate, label, folder);
   return room;
 }
 
@@ -168,13 +171,17 @@ export function roomLines(room, depth)
   // when the room is reached (RULED 2026-09-27, Matt); the page says so.
   if(room.follow.lair && !room.lair)
     both(room.lairPlan ? `<p><b>&rarr; Lair (Depth ${depth}):</b> ${plannedLairText(room.lairPlan)} - not yet spawned</p>`
+                         // Vault Lair Omen (RULED 2026-10-12, Matt): what the lair gives away before it is entered
+                         + lairOmenHtml(room.lairPlan.mentions)
                        : `<p><b>&rarr; Lair (Depth ${depth}):</b> not yet rolled</p>`);
   if(room.follow.treasure && !room.treasure) both(`<p><b>&rarr; Treasure Room (Depth ${depth}):</b> not yet rolled</p>`);
   if(room.lair) { const l = lairLines(room.lair, depth); chat.push(...l.chat); page.push(...l.page); }
   if(room.treasure) { const t = treasureLines(room.treasure); chat.push(...t.chat); page.push(...t.page); }
   if(room.specialHtml)
   {
-    both(`<p><b>&rarr; Special Room:</b> ${room.specialHtml}</p>`);
+    // The result prints its own "Special Room: <name>"; a label here read "Special Room: Special Room: Anomaly"
+    // (Matt, 2026-10-11).
+    both(`<p><b>&rarr;</b> ${room.specialHtml}</p>`);
     if(room.merchantHtml) both(`<p><b>&rarr; Vault Merchant:</b> ${room.merchantHtml}</p>`);
     if(room.specialFollowHtml) both(`<p><b>&rarr; ${room.specialName}:</b> ${room.specialFollowHtml}</p>`);
     if(room.special) { const s = specialLines(room.special, room.specialName); chat.push(...s.chat); page.push(...s.page); }
@@ -199,13 +206,16 @@ export function lairLines(lair, depth)
   both(`<p><b>&rarr; Lair (Depth ${depth}):</b></p>`);
   if(redirects.length) both(`<p><i>${redirects.join(" → ")}</i></p>`);
   both(`<p>${result} <i>(final: Depth ${finalDepth})</i></p>`);
+  // Vault Lair Omen (RULED 2026-10-12, Matt): the desert lair's omen for each creature that has one
+  const omens = lairOmenHtml(mentions);
+  if(omens) both(omens);
   if(!mentions.length) both(`<p><i>Empty node — no creature here.</i></p>`);
   for(const m of mentions)
   {
     both(`<p><b>${m.raw}</b>${m.rolledQty !== null ? ` (rolled: ${m.rolledQty})` : ""}</p>`);
     if(m.actor)
-      both(`<p>Created "${m.actor.name}" in the "Generated Creatures" folder.</p>`,
-           `<p>${linkTo(m.actor)} (in the "Generated Creatures" folder)</p>`);
+      both(`<p>Created "${m.actor.name}" in the "${folderPathOf(m.actor)}" folder.</p>`,
+           `<p>${linkTo(m.actor)} (in the "${folderPathOf(m.actor)}" folder)</p>`);
     else both(`<p><i>${m.name} — not found in Bestiary.</i></p>`);
   }
   return { chat, page };
@@ -233,8 +243,8 @@ export function specialLines(special, name)
   if(actor.type === "container")
     return { chat: [`<p><b>&rarr; ${name}:</b> Created "${actor.name}", GM only: ${names.join(", ")}</p>`],
              page: [`<p><b>&rarr; ${name}:</b> ${linkTo(actor)}, GM only: ${names.join(", ")}</p>`] };
-  return { chat: [`<p><b>&rarr; ${name}:</b> Created "${actor.name}" in the "Generated Creatures" folder.</p>`],
-           page: [`<p><b>&rarr; ${name}:</b> ${linkTo(actor)} (in the "Generated Creatures" folder)</p>`] };
+  return { chat: [`<p><b>&rarr; ${name}:</b> Created "${actor.name}" in the "${folderPathOf(actor)}" folder.</p>`],
+           page: [`<p><b>&rarr; ${name}:</b> ${linkTo(actor)} (in the "${folderPathOf(actor)}" folder)</p>`] };
 }
 
 /** A planned lair in one line: the result, and each rolled quantity. */

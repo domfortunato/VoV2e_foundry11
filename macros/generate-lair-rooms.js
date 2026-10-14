@@ -51,6 +51,9 @@ async function generateLairRooms(depth)
   const lines = [`<h3>Lair Rooms — Depth ${depth}</h3>`];
   if(redirects.length) lines.push(`<p><i>${redirects.join(" → ")}</i></p>`);
   lines.push(`<p><b>Result:</b> ${result} <i>(final: Depth ${finalDepth})</i></p>`);
+  // Vault Lair Omen (RULED 2026-10-12, Matt): the desert lair's omen for each creature that has one
+  const { lairOmenHtml } = await import("/systems/vaarn/module/vault/lair-omen.js");
+  lines.push(lairOmenHtml(mentions));
 
   if(!mentions.length)
   {

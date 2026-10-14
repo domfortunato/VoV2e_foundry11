@@ -75,28 +75,47 @@ function placeEyes(page, html)
 // ---- a region's Settlement (chunk 7, RULED 2026-10-08, Matt): its page builds the whole settlement on demand ----
 
 /**
- * Build the settlement a region Settlement page describes: the same seed and Location the region's preview rolled
- * its overview from (the page's regionSettlement flag), so the journal's overview is the page's, named as the page
- * names it; then its map Scene. A page written before chunk 7 has no flag: its settlement is built with rolls of its
- * own and the page's name, and the page says so. Links the settlement on the page. Returns the journal.
+ * What a region Settlement page fixes about its settlement: the same seed and Location the region's preview rolled
+ * its overview from (the page's regionSettlement flag), the page's name, and what the region kept on it. A page
+ * written before chunk 7 has no flag: its settlement gets rolls of its own and the page's name, and the page says so.
  */
-export async function buildRegionSettlement(page)
+export function regionSettlementSpec(page)
 {
-  const { generateSettlement } = await import("./settlement-generator.js");
-  const { createSettlementJournal, usedSettlementNames } = await import("./settlement-journal.js");
-  const { makeSettlementScene } = await import("./settlement-scene.js");
-  const { SETTLEMENT_PENDING } = await import("../region/region-details.js");
   const f = page.getFlag("vaarn", "regionSettlement");
   const loc = page.getFlag("vaarn", "regionLocation")?.loc;
-  const seed = f?.seed ?? `${page.parent?.id}|settlement|${loc}`;
-  const g = generateSettlement({ seed }, { location: f?.location ?? undefined, usedNames: usedSettlementNames() });
-  const name = f?.name || page.name.replace(/^\d+\.\s*/, "");
-  if(name) g.name = name;
-  if(f) { g.nameKey = f.nameKey ?? g.nameKey; g.founder = f.founder ?? null; }
+  return { page, flagged: !!f, seed: f?.seed ?? `${page.parent?.id}|settlement|${loc}`, location: f?.location ?? undefined,
+    name: f?.name || page.name.replace(/^\d+\.\s*/, ""), nameKey: f?.nameKey, founder: f?.founder ?? null, faiths: f?.faiths ?? null };
+}
+
+/** Lay a page's fixed parts over a settlement just generated from its seed (settlement-window.js region mode). */
+export function applyRegionSettlement(g, spec)
+{
+  if(spec.name) g.name = spec.name;
+  if(spec.flagged) { g.nameKey = spec.nameKey ?? g.nameKey; g.founder = spec.founder; }
   // a faith a weapon already resolved on the page stays the settlement's (Faith-Named Religious Weapon Tags)
-  if(f?.faiths) g.faiths = f.faiths;
-  const journal = await createSettlementJournal(g);
-  await makeSettlementScene(journal);
+  if(spec.faiths) g.faiths = spec.faiths;
+  return g;
+}
+
+/**
+ * Build this settlement (RULED 2026-10-11, Matt): the page opens Generate Settlement on the page's settlement, so the
+ * GM can drag its places and change the map's settings before it is made - but nothing that changes its table rolls:
+ * the seed is the page's and the larger option stays at its ruled default, since the page already prints the
+ * overview those rolls made. Create settlement makes the journal and map and links them here (linkRegionSettlement).
+ */
+export async function openRegionSettlement(page)
+{
+  const { openSettlementWindow } = await import("./settlement-window.js");
+  const spec = regionSettlementSpec(page);
+  return openSettlementWindow({ seed: spec.seed }, { region: { ...spec, apply: g => applyRegionSettlement(g, spec), link: journal => linkRegionSettlement(page, journal) } });
+}
+
+/** Link a built settlement on its region page, replacing the pending line. */
+export async function linkRegionSettlement(page, journal)
+{
+  const { SETTLEMENT_PENDING } = await import("../region/region-details.js");
+  const f = page.getFlag("vaarn", "regionSettlement");
+  const { seed, name } = regionSettlementSpec(page);
   const text = page.text.content ?? "";
   const line = `<p><b>The settlement:</b> @UUID[${journal.uuid}]{${journal.name}}${f ? "" : " (built with rolls of its own: this page was written before settlements could be built)"}</p>`;
   await page.update({ "text.content": SETTLEMENT_PENDING.test(text) ? text.replace(SETTLEMENT_PENDING, line) : text + line,
@@ -110,19 +129,15 @@ export function settlementBuildBox(page)
   const f = page.getFlag("vaarn", "regionSettlement");
   if(page.getFlag("vaarn", "regionLocation")?.type !== "Settlement" || f?.journal) return null;
   const box = $(`<div class="vaarn-trap-card vaarn-vault-controls"><button type="button"
-    title="Makes this settlement's journal (an Overview and a page per place) and its map, from the overview on this page.">Build this settlement</button></div>`);
+    title="Opens Generate Settlement on this page's settlement: arrange its places and its map, then Create makes its journal and map, linked here. Its rolls are the page's.">Build this settlement...</button></div>`);
   box.find("button").click(async ev =>
   {
     ev.preventDefault();
     const btn = ev.currentTarget;
     btn.disabled = true;
-    try
-    {
-      const journal = await buildRegionSettlement(page);
-      ui.notifications.info(`Built ${journal.name}: its journal in Settlements and its map in Settlement Scenes.`);
-      journal.sheet.render(true);
-    }
-    catch(err) { console.error(err); ui.notifications.error(`Building the settlement failed: ${err.message}`); btn.disabled = false; }
+    try { await openRegionSettlement(page); }
+    catch(err) { console.error(err); ui.notifications.error(`Opening the settlement failed: ${err.message}`); }
+    finally { btn.disabled = false; }
   });
   return box;
 }

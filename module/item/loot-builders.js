@@ -38,6 +38,7 @@ import { qualityByRoll, qualityFlag, slotsWithQuality } from "./trade-good-quali
 import { flavorIsMetal } from "./metal.js";
 import { exoticaArmourAv } from "../actor/exotica-effects-data.js";
 import { MUTATION_TABLE } from "../actor/mutation-data.js";
+import { rollPoisonItemData } from "../actor/poison-data.js";
 
 /** A plain NdM or flat-integer formula. Every trade-goods formula is one. */
 export function rollFormula(formula)
@@ -141,6 +142,29 @@ export function shieldItemData(name)
 export function buildShield()
 {
   return shieldItemData(SHIELD_TABLE[d(20) - 1]);
+}
+
+/**
+ * Nested Generator Rolls chunk D (RULED 2026-10-11, Matt): an Exotica the book cross-references is a generated one or
+ * a d100 Advanced one, and a Cybernetic Implant a starting or an Advanced one, 50% each. One place for the coin, so an
+ * NPC's career gear and a chat card's button roll the same thing.
+ */
+export async function buildAnyExotica()
+{
+  return Math.random() < 0.5 ? buildGeneratedExotica() : await buildAdvancedExotica();
+}
+export function buildAnyImplant()
+{
+  return Math.random() < 0.5 ? buildStartingImplant() : buildAdvancedImplant();
+}
+/** A Book and a work of Fine Art, as the special rooms make them, by name for a follow-up's builder. */
+export function buildBook() { return buildFlavor("Books"); }
+export function buildFineArt() { return buildFlavor("Fine Art"); }
+
+/** A Vaarnish poison dose, as Generate Poison and a Poison special room make it (Nested Generator Rolls, 2026-10-11). */
+export function buildPoison()
+{
+  return [rollPoisonItemData()];
 }
 
 /** A Vaarnish drug: colour, form and route rolled, two distinct effects. */
@@ -536,7 +560,8 @@ export const FLAVOR_CATEGORIES =
   {
     table: "FINE_ART",
     fields: [{ key: "medium", label: "Medium" }, { key: "style", label: "Style" }, { key: "subject_a", label: "Subject A" }, { key: "subject_b", label: "Subject B" }],
-    build: (v) => ({ name: `A ${v.style} ${stripWikilinks(v.subject_a)} depicted amid ${v.subject_b}`, description: `<p><b>Medium:</b> ${v.medium}</p>` })
+    // "An" before a vowel ("A Abstract ...", Matt 2026-10-11), and a subject's own article dropped ("A Restrained An Autarch")
+    build: (v) => ({ name: `${/^[aeiou]/i.test(v.style) ? "An" : "A"} ${v.style} ${stripWikilinks(v.subject_a).replace(/^(?:an?|the)\s+/i, "")} depicted amid ${v.subject_b}`, description: `<p><b>Medium:</b> ${v.medium}</p>` })
   },
   "Jewellery":
   {

@@ -18,6 +18,8 @@
  * and a vault journal leaves them to a control (Contents Buttons on Vault Pages).
  */
 
+import { asFound } from "../item/identification.js";
+
 // Keyed by the name the Special Rooms table prints.
 export const SPECIAL_FOLLOW_UPS = {
   "Anomaly":            { kind: "text", composite: "anomaly" },
@@ -92,13 +94,13 @@ export async function specialItemData(name)
  * Make a special room's documents: its item in a GM-only container named for
  * the room, or its Lesser Quantum Daemon. Returns { actor, names }.
  */
-export async function createSpecialDocuments(name, roomLabel = "")
+export async function createSpecialDocuments(name, roomLabel = "", folder = null)
 {
   const f = SPECIAL_FOLLOW_UPS[name];
   if(f?.kind === "actor")
   {
     const { createQuantumDaemon } = await import("/systems/vaarn/module/actor/quantum-daemon.js");
-    return { actor: await createQuantumDaemon("Lesser"), names: [] };
+    return { actor: await createQuantumDaemon("Lesser", { folder }), names: [] };
   }
   const items = await specialItemData(name);
   // Shaped as a treasure room's container, so it is shared and taken the same way.
@@ -108,7 +110,9 @@ export async function createSpecialDocuments(name, roomLabel = "")
     img: "icons/svg/chest.svg",
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     flags: { vaarn: { cache: { type: "Special Room", size: name } } },
-    items
+    folder,
+    // a find: its Exotica start unidentified (Exotica Identification, RULED 2026-10-11)
+    items: asFound(items)
   });
   return { actor, names: items.map(i => i.name) };
 }

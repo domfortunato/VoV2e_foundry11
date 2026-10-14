@@ -8,7 +8,18 @@
  * follow, and no table roll changes), renames the town if they like, and presses Create settlement: its journal
  * (settlement-journal.js) and its Scene (settlement-scene.js), from the town as it stands. Moved places are put
  * back by a new seed, Defaults, a change to how the dice land, or Put places back.
+ *
+ * REGION MODE (RULED 2026-10-11, Matt): a region Settlement page's Build this settlement opens this window on the
+ * page's settlement (options.region, settlement-controls.js regionSettlementSpec). The page already prints the
+ * overview its seed rolled, so nothing that changes the table rolls is offered: the seed is fixed and its New and
+ * Defaults buttons are gone, the larger option stays at its ruled default (the only setting that changes what the
+ * town contains - measured 2026-10-11, 40 seeds, every other setting changes only the layout), and the name is the
+ * page's. Dragging places and every layout setting work as ever. Create settlement links the result on the page.
  */
+export const ROLL_CHANGING = new Set(["larger"]);
+// LINK MODE (RULED 2026-10-11, Matt): a follow-up button's settlement (a Holy Place in a Settlement, a Grave Near
+// one, a vault entrance Below one) opens here with everything free - nothing has printed its rolls - but keeps the
+// Location its section's Landscape gave it, and Create links it back on the page (options.link).
 
 import { generateSettlement, layoutSettlement } from "./settlement-generator.js";
 import { SETTLEMENT_DEFAULTS, KINDS } from "./settlement-data.js";
@@ -69,7 +80,9 @@ export class SettlementWindow extends Base
   constructor(settings = {}, options = {})
   {
     super(options);
-    this.settings = { ...SETTLEMENT_DEFAULTS, seed: newSeed(), ...settings };
+    this.region = options.region ?? null;
+    this.link = options.link ?? null;
+    this.settings = { ...SETTLEMENT_DEFAULTS, seed: newSeed(), ...settings, ...(this.region ? { seed: this.region.seed } : {}) };
     this.moves = new Map();
     this.name = null;           // the GM's own name, when they give one
     this.view = null; this.hover = null; this.icons = new Map();
@@ -82,10 +95,12 @@ export class SettlementWindow extends Base
     });
   }
 
+  get title() { return this.region ? `Build Settlement: ${this.region.name}` : "Generate Settlement"; }
+
   async _renderInner()
   {
-    const s = this.settings;
-    return $(`<div class="sg-body" style="display:flex;gap:10px;height:100%;min-height:0">
+    const s = this.settings, region = !!this.region;
+    const html = $(`<div class="sg-body" style="display:flex;gap:10px;height:100%;min-height:0">
       <div class="sg-map" style="position:relative;flex:1 1 auto;min-width:0;border-radius:4px;overflow:hidden;background:#0d1533">
         <canvas style="display:block;width:100%;height:100%;cursor:grab"></canvas>
         <div class="sg-tip" hidden style="position:absolute;pointer-events:none;background:#16214a;color:#ece6ee;border:1px solid #45598d;border-radius:4px;padding:5px 7px;font-size:12px;max-width:260px"></div>
@@ -93,21 +108,25 @@ export class SettlementWindow extends Base
       </div>
       <form class="sg-side" autocomplete="off" style="flex:0 0 320px;overflow-y:auto;padding-right:4px">
         <div class="form-group" title="Built from the town's details; yours to change. It names the journal and the Scene."><label>Name</label>
-          <div class="form-fields"><input type="text" class="sg-name" value=""></div></div>
+          <div class="form-fields"><input type="text" class="sg-name" value="" ${region ? "readonly" : ""}></div></div>
         <div class="form-group" title="The same seed and settings always make the same town."><label>Seed</label>
-          <div class="form-fields"><input type="text" name="seed" value="${esc(s.seed)}"><button type="button" data-act="seed" style="flex:0 0 auto;width:auto" title="A new seed">New</button></div></div>
+          <div class="form-fields"><input type="text" name="seed" value="${esc(s.seed)}" ${region ? "readonly" : ""}>${region ? "" : `<button type="button" data-act="seed" style="flex:0 0 auto;width:auto" title="A new seed">New</button>`}</div></div>
+        ${region ? `<p class="notes" style="margin:4px 0">From the region page <b>${esc(this.region.name)}</b>: its rolls are the page's, so the seed, the name and the larger option are fixed. Arrange its places and its map.</p>` : ""}
         <p class="sg-stats notes" style="margin:4px 0"></p>
         <p class="notes" style="margin:4px 0">Drag a place to move it: the roads, wall and dwellings follow. Hover a place to see what it is.</p>
         <details class="sg-advanced"><summary style="cursor:pointer;margin:4px 0">Settings...</summary>${CONTROLS.map(c => controlHtml(c, s)).join("")}</details>
         <p class="sg-error" style="margin:2px 0;color:#c33"></p>
         <div class="flexrow" style="gap:4px;margin-top:6px">
           <button type="button" data-act="back" title="Every moved place back where its die landed.">Put places back</button>
-          <button type="button" data-act="default" title="Every setting back to the ruled defaults, with a new seed.">Defaults</button>
+          ${region ? "" : `<button type="button" data-act="default" title="Every setting back to the ruled defaults, with a new seed.">Defaults</button>`}
         </div>
         <div class="flexrow" style="gap:4px;margin-top:6px">
           <button type="button" data-act="create" title="Make the settlement: its journal (an Overview and a page per place) and its map Scene (the layout, every place hidden until you reveal it).">Create settlement</button>
         </div>
       </form></div>`);
+    // region mode: a setting that changes the table rolls cannot be changed here
+    if(region) for(const key of ROLL_CHANGING) html.find(`[name="${key}"]`).prop("disabled", true).attr("title", "Fixed: it would change the rolls the region page prints.");
+    return html;
   }
 
   activateListeners(html)
@@ -131,6 +150,7 @@ export class SettlementWindow extends Base
     const el = ev.target;
     if(el.classList.contains("sg-name")) { this.name = el.value.trim() || null; return; }
     if(!el.name) return;
+    if(this.region && (el.name === "seed" || ROLL_CHANGING.has(el.name))) return;
     const shown = this.form.querySelector(`.sg-val[data-for="${el.name}"]`);
     if(shown) shown.textContent = el.value;
     if(!changed) return;
@@ -149,7 +169,8 @@ export class SettlementWindow extends Base
     try
     {
       // a copy: naming spends a key in the set it is given, and a re-roll must not spend the world's names
-      this.g = generateSettlement(this.settings, { usedNames: new Set(this.used ?? []), moves: this.moves });
+      this.g = generateSettlement(this.settings, { usedNames: new Set(this.used ?? []), moves: this.moves, location: this.region?.location ?? this.link?.location });
+      if(this.region) this.region.apply(this.g);
       err.textContent = "";
     }
     catch(e) { console.error(e); err.textContent = e.message; return; }
@@ -289,6 +310,8 @@ export class SettlementWindow extends Base
       const g = this.g;
       if(this.name) g.name = this.name;
       const journal = await createSettlementJournal(g, { moves: this.moves });
+      if(this.region) await this.region.link(journal);
+      if(this.link) await this.link.onCreated(journal);
       journal.sheet.render(true);
       try
       {
@@ -311,6 +334,7 @@ export class SettlementWindow extends Base
       if(act === "fit") this._fit();
       else if(act === "create") this._create();
       else if(act === "back") { this.moves.clear(); this._roll(false); }
+      else if(this.region && (act === "seed" || act === "default")) return;
       else if(act === "seed") { this.settings.seed = newSeed(); f.querySelector('[name="seed"]').value = this.settings.seed; this.moves.clear(); this.name = null; this._roll(); }
       else if(act === "default") { this.settings = { ...SETTLEMENT_DEFAULTS, seed: newSeed() }; this.moves.clear(); this.name = null; this.render(true); }
     }
@@ -326,11 +350,11 @@ export class SettlementWindow extends Base
 }
 
 /** Open the settlement generator. GM only. */
-export async function openSettlementWindow(settings = {})
+export async function openSettlementWindow(settings = {}, options = {})
 {
   if(!game.user.isGM) { ui.notifications.warn("Generate Settlement is for the GM."); return null; }
   const { usedSettlementNames } = await import("./settlement-journal.js");
-  const w = new SettlementWindow(settings);
+  const w = new SettlementWindow(settings, options);
   w.used = usedSettlementNames();
   return w.render(true);
 }

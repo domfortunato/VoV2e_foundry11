@@ -27,6 +27,10 @@
 
 import { encounterTable, creatureOf } from "./region-data.js";
 import { bestiaryNameOf } from "./region-names.js";
+import { resultGeneratorsOf, generatorMarker } from "../actor/encounter-spawn.js";
+
+/** The generator a result with no stat block names (Lost NPC, Trade Caravan ...), or null. Pure. */
+const generatorOf = text => resultGeneratorsOf(text)[0]?.result ?? null;
 
 export const SECTION_SETTING = "partyRegionSection";
 export const SECTION_HOOK = "vaarnPartyRegionSection";
@@ -65,7 +69,8 @@ export function sectionEntries({ table, die, locals = [], famous = null })
   const room = famous ? n - 1 : n;
   locals.slice(0, room).forEach((l, i) => { out[i] = { text: `${l.text} (local: ${l.from.join(", ")})`, source: "local", base: l.text }; });
   if(famous && n) out[n - 1] = { text: `${famous} (the famous monster this section is named for)`, source: "monster", base: famous };
-  return out.map(e => ({ ...e, creature: bestiaryNameOf(creatureOf(e.base ?? e.text)) }));
+  // generator: Activity Line Generator Button (RULED 2026-10-13, Matt) - a region result with no stat block gets its generator
+  return out.map(e => ({ ...e, creature: bestiaryNameOf(creatureOf(e.base ?? e.text)), generator: generatorOf(e.base ?? e.text) }));
 }
 
 /**
@@ -89,7 +94,8 @@ export function sectionEncounterLine(kind, { region, section, entries, total })
   if(!e) return "";
   if(kind === "omen") return `<p class="vaarn-vault-omen"><b>Omen, ${region}, ${section}:</b> signs of <b>${e.base ?? e.text}</b> (d${entries.length} = ${total}).</p>`;
   return `<p class="vaarn-vault-encounter"><b>${region}, ${section} encounters:</b> d${entries.length} = ${total} - <b>${e.text}</b>.`
-    + (e.creature ? `<span class="vaarn-vault-spawn" data-creature="${e.creature}"></span>` : "") + `</p>`;
+    + (e.creature ? `<span class="vaarn-vault-spawn" data-creature="${e.creature}"></span>` : "")
+    + (e.generator ? generatorMarker(e.generator) : "") + `</p>`;
 }
 
 /* ---------- Foundry ---------- */
@@ -140,7 +146,7 @@ function entriesOfTable(table, die)
 {
   return [...table.results].sort((a, b) => a.range[0] - b.range[0]).filter(r => r.range[0] <= die)
     .map(r => ({ text: r.text, source: r.getFlag("vaarn", "regionMonster") ? "monster" : r.getFlag("vaarn", "regionLocal") ? "local" : "table",
-                 creature: bestiaryNameOf(creatureOf(r.text)) }));
+                 creature: bestiaryNameOf(creatureOf(r.text)), generator: generatorOf(r.text) }));
 }
 /** The die a section rolls: its RollTable's formula, or its flag's. */
 const dieOf = (table, f) => Number(String(table?.formula ?? "").match(/d(\d+)/)?.[1]) || f.die;
@@ -225,9 +231,30 @@ export async function regionExtra(envKey, kind)
 {
   if(envKey !== "desert" || !kind) return "";
   const loc = partySection();
-  if(!loc) return "";
+  // a desert Encounter with no section recorded still offers a battle Scene, on Random (Battle Scenes from Section)
+  if(!loc) return kind === "encounter" ? (await import("../battle/battle-buttons.js")).battleMarker("Random", "A desert encounter, with no section recorded for the party.") : "";
   const { total, entries } = await rollSection(loc.page);
-  return sectionEncounterLine(kind, { region: loc.region, section: loc.name, entries, total });
+  const line = sectionEncounterLine(kind, { region: loc.region, section: loc.name, entries, total });
+  if(!line) return line;
+  // Pending Omen Encounter (RULED 2026-10-12, Matt): a Clock Omen is kept, replacing any other; an Encounter offers it
+  const PO = await import("../time/pending-omen.js");
+  if(kind === "omen")
+  {
+    await PO.setPendingOmen(PO.omenFromRegion(entries[total - 1], { region: loc.region, section: loc.name, page: loc.page.uuid }, PO.newOmenId()));
+    return line;
+  }
+  if(kind !== "encounter") return line;
+  const offer = PO.offerHtml(PO.pendingOmen());
+  // Encounter Activity Roll (RULED 2026-10-12, Matt): what it was doing, and an opponent or quarry rolled again here
+  const { rollActivityWith, activityHtml } = await import("../actor/encounter-activity.js");
+  const { activity, other } = await rollActivityWith(entries);
+  // a battle Scene on the section's Landscape (Battle Scenes from Section, chunk 4)
+  const { battleMarker } = await import("../battle/battle-buttons.js"), { landscapeOfSectionText } = await import("../battle/battle-scene.js");
+  const landscape = landscapeOfSectionText(loc.page.text?.content) ?? "Random";
+  return line + activityHtml(activity, other && { name: other.text,
+    marker: (other.creature ? `<span class="vaarn-vault-spawn" data-creature="${other.creature}"></span>` : "")
+      + (other.generator ? generatorMarker(other.generator) : "") }) + offer
+    + battleMarker(landscape, `${loc.region}, ${loc.name} (${landscape}).`);
 }
 
 /** The extra line a check result gets from its text: see regionExtra. */

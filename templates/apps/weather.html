@@ -64,7 +64,7 @@
   <ul class="vaarn-weather-trail">
     {{#each trail}}
     <li>
-      <span class="vaarn-weather-day">{{this.day}}</span>
+      <span class="vaarn-weather-day">{{this.shownDay}}</span>
       <span class="vaarn-weather-oname">{{this.type}}</span>
       <span class="vaarn-weather-rolls">
         rolled {{this.roll}} {{this.dir}}{{#if this.sealed}}, stayed put{{/if}}{{#if this.set}}; set by hand to {{this.set}}{{/if}}

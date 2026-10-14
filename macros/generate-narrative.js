@@ -35,7 +35,8 @@ async function generateNarrative(key)
   const generator = COMPOSITE_GENERATORS_CACHE.find(g => g.key === key);
 
   const content = `<h3>${generator.heading}</h3>${rollGeneratorHtml(generator)}`;
-  ChatMessage.create({ whisper: ChatMessage.getWhisperRecipients("GM"), user: game.user._id, content });
+  // the generator's key marks the card, so its results can offer Follow-up rolls (Chat Card Follow-up Buttons, 2026-10-11)
+  ChatMessage.create({ whisper: ChatMessage.getWhisperRecipients("GM"), user: game.user._id, content, flags: { vaarn: { narrative: key } } });
 }
 
 function openDialog()

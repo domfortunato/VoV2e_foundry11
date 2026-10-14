@@ -20,6 +20,11 @@
  *     ruled the daily draw out on 2026-09-12 - "rests are where the mechanics
  *     come in" - so a second per-day cycle would have been a rival to it. The
  *     day number below counts days ROLLED ON THIS CHART and means nothing else.
+ *     It is the weather's internal key (an override belongs to the roll it was
+ *     set on) and is NOT printed as a date: every card and the window show the
+ *     Exploration Clock's day, read at the roll (RULED 2026-10-13, Matt,
+ *     "Weather and Clock Day Agreement" - the two counts drifted in ordinary
+ *     play, a vault crawl moving the Clock and not the weather).
  *
  * WHY A WINDOW AND A CARD AND NOT A DERIVED FIELD. Same reason the Exploration
  * Clock is a window: the standing ruling across the travel cluster (Matt,
@@ -33,6 +38,10 @@ import {
   adjacency, fromColRow
 } from "./weather-chart.js";
 import { WEATHER_TYPES, DIRECTIONS } from "./weather-data.js";
+import { currentTime } from "./vaarn-time.js";
+
+/** The day a card prints: the Clock's, recorded at the roll; an entry from before 2026-10-13 has only its roll count. */
+export const shownDay = entry => entry?.clockDay ?? entry?.day;
 // A weather's Beam note and Vigilance DIS are its sentences (Remaining Sources chunk 2c-i, 2026-10-07);
 // BEAM_STORMS lives in weather-data.js, which builds them.
 import { weatherSentencesOf } from "../item/remaining-effects.js";
@@ -103,11 +112,13 @@ export function currentWeather()
  * The reminder a Beam attack posts, or null. A REMINDER, not a rule (Matt,
  * option B of three): whether this fight is actually out in the storm - or
  * sheltering from it, as a Sand Storm day's encounters are - is the Referee's
- * call. Only in the desert: the marker is the desert's weather.
+ * call. Only in the desert: the marker is the desert's weather - and in a
+ * settlement, which is in the desert and rolls the same weather (RULED
+ * 2026-10-12, Matt, Settlement Clock Environment). Never in a vault.
  */
 export function beamStormNote(environment)
 {
-  if (environment !== "desert") return null;
+  if (environment !== "desert" && environment !== "settlement") return null;
   const w = currentWeather();
   return weatherSentencesOf(w?.key).find(s => s.do?.from === "beamStorm")?.text ?? null;
 }
@@ -155,6 +166,7 @@ export async function rollDay()
   // was written to avoid.
   const entry = {
     day: s.day + 1,
+    clockDay: currentTime().day,
     roll: roll.total,
     dir: dir.key,
     how: to.how,
@@ -169,7 +181,7 @@ export async function rollDay()
   });
 
   await postCard({ from: was, to: now, entry });
-  await postForecast(to.q, to.r, { roll: roll.total, dir, how: to.how, day: entry.day });
+  await postForecast(to.q, to.r, { roll: roll.total, dir, how: to.how, day: shownDay(entry) });
   return entry;
 }
 
@@ -211,7 +223,7 @@ export async function setOverride(key)
   // chart gave a weather the party never saw.
   const trail = s.trail.map((t, i) => i === 0 && t.day === s.day ? { ...t, set: type.name } : t);
   await save({ q: s.q, r: s.r, day: s.day, trail, override: { key, day: s.day } });
-  await postCard({ from: was, to: type, entry: { day: s.day, override: key }, turns: true });
+  await postCard({ from: was, to: type, entry: { day: s.day, clockDay: currentTime().day, override: key }, turns: true });
   return type;
 }
 
@@ -269,7 +281,7 @@ async function postCard({ from, to, entry, turns = false })
       ? `<b>${to.name}</b> again`
       : `<b>${to.name}</b>`;
 
-  const when = entry.day > 0 ? `Day ${entry.day} in the desert` : `In the desert`;
+  const when = entry.day > 0 ? `Day ${shownDay(entry)} in the desert` : `In the desert`;
 
   const rule = to.rule
     ? `<p style="margin:.4em 0 0"><b>${to.rule}</b></p>`
@@ -387,10 +399,11 @@ export class VaarnWeatherApp extends Application
       chartName: now.name,
       types: WEATHER_TYPES.map(t => ({ key: t.key, name: t.name, selected: t.key === today.key })),
       hex: markerLabel(s.q, s.r),
-      day: s.day,
+      // the Clock's day today's weather was rolled on (Weather and Clock Day Agreement)
+      day: shownDay(s.trail[0]) ?? s.day,
       started: s.day > 0,
       isPublic: game.settings.get(SCOPE, SETTING_PUBLIC),
-      trail: s.trail,
+      trail: s.trail.map(t => ({ ...t, shownDay: shownDay(t) })),
       /* Derived from the walk on every render, never stored - see outlook()'s
          own comment for why this is a readout and not the mechanism. */
       outlook: outlook(s.q, s.r).map(o => ({

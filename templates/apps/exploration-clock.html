@@ -126,6 +126,32 @@
     {{#if regionLocation.label}}<button type="button" class="vaarn-clock-region-clear">Clear</button>{{/if}}
   </div>
   {{/if}}
+  {{/if}}
+
+  {{#if isSettlement}}
+  {{!-- Settlement Clock Environment (RULED 2026-10-12, Matt): the generated settlement the party is in. An
+        Encounter then rolls In Settlement Encounters on its Overview's die. Also set on its Overview. --}}
+  <div class="vaarn-clock-row">
+    <label>Party settlement</label>
+    <select class="vaarn-clock-settlement-location">
+      <option value="">(not set - encounters use the book's table at d20)</option>
+      {{#each settlementLocation.options}}
+      <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+      {{/each}}
+    </select>
+    {{#if settlementLocation.label}}<button type="button" class="vaarn-clock-settlement-clear">Clear</button>{{/if}}
+  </div>
+  {{/if}}
+
+  {{#if hasDayStart}}
+  {{!-- Pending Omen Encounter (RULED 2026-10-12, Matt): offered at the next Clock Encounter until used or dismissed --}}
+  {{#if pendingOmen}}
+  <div class="vaarn-clock-row vaarn-clock-omen">
+    <label>Omen pending</label>
+    <span>{{pendingOmen.name}} (seen in {{pendingOmen.where}})</span>
+    <button type="button" class="vaarn-clock-omen-dismiss">Dismiss</button>
+  </div>
+  {{/if}}
 
   {{!-- The start-of-day sequence. It rolls and posts only: the clock does not
         move and no rations are drawn, so Push and Camp below still own the
@@ -135,6 +161,20 @@
   <div class="vaarn-clock-actions">
     <button type="button" class="vaarn-clock-day-start">Start the day</button>
   </div>
+  {{/if}}
+
+  {{#if isSettlement}}
+  {{!-- In town (RULED 2026-10-12, Matt): both GM-driven. Changes are for a return to a settlement visited before;
+        carousing for a day spent in town, each character once per offered card. --}}
+  <h3>In town</h3>
+  <p class="vaarn-clock-note">Settlement Changes is written onto the settlement's Overview, with the day.</p>
+  <div class="vaarn-clock-actions">
+    <button type="button" class="vaarn-clock-settlement-changes" {{#unless settlementLocation.label}}disabled title="Set the party's settlement first."{{/unless}}>Roll Settlement Changes</button>
+    <button type="button" class="vaarn-clock-carouse-offer">Offer carousing</button>
+  </div>
+  {{/if}}
+
+  {{#if isDesert}}
 
   {{!-- Exhaustion. The two buttons are travel days of their own and each
         advances one day, so +1 day above stays what it always was: an

@@ -123,7 +123,7 @@ async function syncGuide(guide)
 export async function syncGuidePacks()
 {
   if(!game.user.isGM) return null;
-  const designated = game.users?.activeGM;               // same guard as buildEmptyPacks
+  const designated = game.users?.activeGM;               // same guard as pack-build.js syncDataPacks
   if(designated && designated.id !== game.user.id) return null;
   const report = {};
   for(const guide of GUIDES) report[guide.name] = await syncGuide(guide);

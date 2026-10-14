@@ -33,16 +33,12 @@
  * A user installing from the repo will not run a packaging command, so a
  * build that depends on one does not meet that goal.
  *
- * IDEMPOTENT AND CONSERVATIVE. It builds a pack only when that pack is
- * EMPTY. It never updates, never deletes, and never touches a pack that has
- * anything in it — keeping a pack current is what macros/dev/sync-bestiary.js
- * and macros/dev/sync-rolltables.js are for, and they ask before writing. So a
- * GM who has edited their compendium will never find this quietly
- * overwriting them.
- *
- * TWO EXCEPTIONS, re-synced on every load: vaarn.macros (2026-09-27) to
- * macros/*.js - see syncMacroPack below for why that one is safe - and
- * vaarn.items (2026-10-04) to the rosters - see syncItemPack.
+ * KEPT CURRENT ON EVERY LOAD since 2026-10-14 (Compendium Sync on Data
+ * Change, the 2026-09-30 decline reversed by Matt): a data pack is rebuilt whole
+ * when its built content's fingerprint changes - see syncDataPacks. Until then
+ * it was built only when EMPTY, and the dev sync macros kept this repo's packs
+ * current by hand. vaarn.macros and vaarn.music re-sync on every load by their
+ * own comparisons, below.
  */
 
 import { BESTIARY } from "./actor/bestiary-data.js";
@@ -54,9 +50,9 @@ import { ROLLTABLES } from "./actor/rolltable-data.js";
 import { buildCreatureDoc } from "./actor/bestiary-build.js";
 import { tokenPath, artAvailable } from "./actor/bestiary-art.js";
 import { makeFolderResolver, buildDescription, desiredResults } from "./actor/rolltable-build.js";
-import { buildPackItems, planItemSync } from "./item/pack-items.js";
+import { buildPackItems } from "./item/pack-items.js";
 import { MUSIC_PLAYLIST } from "./music-data.js";
-import { stableId, withStableIds } from "./stable-id.js";
+import { stableId, withStableIds, contentHash } from "./stable-id.js";
 
 const BESTIARY_PACK = "vaarn.bestiary";
 const PETS_PACK = "vaarn.pets";
@@ -110,37 +106,62 @@ export function withUnlocked(pack, fn)
   return run;
 }
 
-export async function buildBestiary(pack, useArt)
+/**
+ * COMPENDIUM SYNC ON DATA CHANGE (foundry-system-index.csv row of that name,
+ * the decline REVERSED 2026-10-14 by Matt). The six data packs - Items,
+ * Bestiary, Pets, Steeds, Vehicles, RollTables - follow their data on every
+ * GM load, not only when empty.
+ *
+ * WHY. Foundry replaces a player's system folder on an update, so a player's
+ * packs are rebuilt fresh anyway. Matt's own games run from this repo folder,
+ * whose packs/ nothing replaces, and he fills every encounter from them. The
+ * eleventh regression run found vaarn.items 26 Items behind there, and the
+ * field-by-field Item resync this replaces (Item Pack Repair, 2026-10-04) only
+ * rewrote the fields a roster row sets - an edited description stayed.
+ *
+ * HOW. Each pack's content is built in memory exactly as a fresh build makes
+ * it, with the stable ids (Stable Compendium Ids), and fingerprinted together
+ * with the system version (contentHash). The fingerprints live in one hidden
+ * world setting. A pack is rebuilt WHOLE - every document and folder deleted,
+ * the built content created with its fixed ids, so links into it survive - when
+ * it is empty, when its fingerprint differs from the stored one (a world
+ * without the setting rebuilds once), or when its document count differs (an
+ * entry deleted by hand). Otherwise nothing is written. An edit a GM made
+ * inside a system pack is overwritten on the next data change, as the README
+ * says of updates; customised entries belong in the world or a pack of the
+ * GM's own, which this never reads.
+ *
+ * The version is in the fingerprint because what a pack holds also depends on
+ * the creation hooks (metal, intrinsic), which change with the code, not the
+ * data - a release rebuilds everything once.
+ */
+const FINGERPRINT_SETTING = "packFingerprints";
+
+/** The built content of one pack: { cls, docs, folderType } - docs carry _id and a folder PATH. */
+async function itemContent()
+{
+  const groups = await buildPackItems();
+  return { cls: Item, folderType: "Item",
+           docs: withStableIds(ITEM_PACK, groups.flatMap(g => g.docs.map(doc => ({ ...doc, folder: g.folder })))) };
+}
+
+function bestiaryContent(useArt)
 {
   // Document shape lives in bestiary-build.js so this and sync-bestiary.js
-  // cannot build a creature differently — see buildCreatureDoc.
-  const docs = BESTIARY.map(entry => buildCreatureDoc(entry, useArt ? tokenPath(entry.name) : null));
-
-  // One createDocuments call rather than 157 — this runs during world load,
-  // where the difference is felt.
-  await Actor.createDocuments(withStableIds(pack.collection, docs), { pack: pack.collection, keepId: true });
-  return docs.length;
+  // cannot build a creature differently - see buildCreatureDoc.
+  return { cls: Actor, docs: withStableIds(BESTIARY_PACK, BESTIARY.map(entry => buildCreatureDoc(entry, useArt ? tokenPath(entry.name) : null))) };
 }
 
 /**
- * The pets pack — Pet Stat Block Import, 2026-09-13.
+ * The pets pack - Pet Stat Block Import, 2026-09-13. Same builder as the
+ * Bestiary, deliberately: a pet IS a Level/AV/Morale stat block. NO ART: no pet
+ * has a token in tokens/, so every pet uses Foundry's default icon (Pet Token
+ * Art), and artAvailable() answers only for the Bestiary.
  *
- * Same builder as the Bestiary, deliberately: a pet IS a Level/AV/Morale stat
- * block, which is why all 11 atoms point at Creature Stat Block Import and why
- * a second document shape would be a second thing to keep in step for no gain.
- * See pets-data.js on why the ROSTER is separate even though the build is not.
- *
- * NO ART, and this is not the degradation path. The Bestiary passes art when
- * tokens/Bestiary is installed; no pet has a token in that directory at all,
- * so there is nothing to pass and every pet uses Foundry's default icon. Filed
- * as Pet Token Art. Deliberately not wired to artAvailable(): that function
- * answers "is the Bestiary art installed?", and a true from it would say
- * nothing about pets.
- */
-/**
- * Level-Derived Trade Value (2026-09-18): a steed or pet is marked here, at
- * build, because once it is in the world it is a plain npc and nothing else
- * says what it is. Matt ruled only these two have a Level-based trade value.
+ * Level-Derived Trade Value (2026-09-18) and the companion kind (Companion
+ * Ownership, 2026-09-19) are stamped here, because once in the world a pet is a
+ * plain npc and nothing else says what it is. ONE DOCUMENT BUILDER PER PACK,
+ * shared with macros/dev/sync-pets-steeds.js.
  */
 function markLevelTradeValue(doc)
 {
@@ -148,15 +169,6 @@ function markLevelTradeValue(doc)
   return doc;
 }
 
-/**
- * Companion kind (2026-09-19, Companion Ownership): stamped here for the same
- * reason as the trade-value mark above - once in the world a pet is a plain
- * npc and nothing else says what it is. See companion.js companionKindOf.
- *
- * ONE DOCUMENT BUILDER PER PACK, shared by the build below and by
- * macros/dev/sync-pets-steeds.js, so a synced document can never differ from a
- * freshly built one.
- */
 function markCompanionKind(doc, kind)
 {
   doc.flags = foundry.utils.mergeObject(doc.flags ?? {}, { vaarn: { companionKind: kind } });
@@ -168,254 +180,122 @@ export function buildPetDoc(entry)
   return markCompanionKind(markLevelTradeValue(buildCreatureDoc(entry, null)), "pet");
 }
 
+/**
+ * The steeds pack - Steed Stat Block Import, 2026-09-13. Same builder and
+ * reasoning as the pets. NO ART by RULING (2026-09-13, Matt): seven of the eight
+ * have tokens in tokens/Steeds, which may not ship (Steed Token Art).
+ */
 export function buildSteedDoc(entry)
 {
   return markCompanionKind(markLevelTradeValue(buildCreatureDoc(entry, null)), "steed");
 }
 
-export async function buildPets(pack)
+/** The vehicles pack - Vehicle Stat Block Import, 2026-09-18: its own builder (Hull, crew slots); no art. */
+function vehicleContent()
 {
-  const docs = PETS.map(buildPetDoc);
-  await Actor.createDocuments(withStableIds(pack.collection, docs), { pack: pack.collection, keepId: true });
-  return docs.length;
+  return { cls: Actor, docs: withStableIds(VEHICLES_PACK, VEHICLES.map(buildVehicleDoc)) };
+}
+
+function rolltableContent()
+{
+  return { cls: RollTable, folderType: "RollTable",
+           docs: withStableIds(ROLLTABLE_PACK, ROLLTABLES.map(entry => ({
+             name: entry.name,
+             folder: entry.folder,
+             formula: entry.formula,
+             description: buildDescription(entry),
+             results: desiredResults(entry)
+           }))) };
 }
 
 /**
- * The steeds pack — Steed Stat Block Import, 2026-09-13.
- *
- * Same builder and the same reasoning as buildPets: a steed IS a
- * Level/AV/Morale stat block, which is why all 8 atoms point at Creature Stat
- * Block Import. Its one structural addition, the Item Slots capacity, rides in
- * the roster and is read by nothing yet — see Container Slot Capacity.
- *
- * NO ART, and unlike the pets that is a DECISION rather than an absence: seven
- * of the eight do have tokens sitting in tokens/Steeds. RULED 2026-09-13 (Matt)
- * to ship without them and file it, keeping this row to loading stat blocks.
- * See Steed Token Art, and read CLAUDE.md's tokens/ licensing constraint before
- * wiring them anywhere that gets published.
+ * Bring one pack level with its content. Returns null when nothing was written,
+ * else { fingerprint, count, built } - built is true when the pack was empty.
  */
-export async function buildSteeds(pack)
+async function syncDataPack(packId, content, stored, version)
 {
-  const docs = STEEDS.map(buildSteedDoc);
-  await Actor.createDocuments(withStableIds(pack.collection, docs), { pack: pack.collection, keepId: true });
-  return docs.length;
-}
-
-/**
- * The vehicles pack — Vehicle Stat Block Import, 2026-09-18.
- *
- * Its own builder, unlike pets and steeds: a vehicle has Hull where a
- * creature has Level, and crew slots nothing else has. See vehicle-build.js.
- * No art; nothing in tokens/ is a vehicle.
- */
-export async function buildVehicles(pack)
-{
-  const docs = VEHICLES.map(buildVehicleDoc);
-  await Actor.createDocuments(withStableIds(pack.collection, docs), { pack: pack.collection, keepId: true });
-  return docs.length;
-}
-
-export async function buildRollTables(pack)
-{
-  // Folders first, and one at a time: each level needs its parent's id, so
-  // this genuinely is sequential. 17 distinct paths, not 79.
-  const resolve = makeFolderResolver(pack.collection);
-  const folderIds = new Map();
-  for(const path of new Set(ROLLTABLES.map(e => e.folder)))
-    folderIds.set(path, (await resolve(path)).id);
-
-  const docs = ROLLTABLES.map(entry => ({
-    name: entry.name,
-    folder: folderIds.get(entry.folder),
-    formula: entry.formula,
-    description: buildDescription(entry),
-    results: desiredResults(entry)
-  }));
-
-  await RollTable.createDocuments(withStableIds(pack.collection, docs), { pack: pack.collection, keepId: true });
-  return docs.length;
-}
-
-/**
- * The Item pack — Item Compendium Packs, 2026-09-20; KEPT CURRENT ON EVERY
- * LOAD since Item Pack Repair (RULED 2026-10-04 by Matt), like vaarn.macros.
- *
- * Built only-when-empty until then, so a world whose pack predated a roster's
- * growth never caught up: the ninth regression run found the test world 20
- * Items and a folder behind. Now a missing Item is created, one that differs
- * from its roster is put back, and one no roster names is deleted - a GM's
- * edits inside the pack included. A GM keeps customised Items in a compendium
- * of their own or in the world's Items, which this never reads; Items on a
- * character sheet are copies, and links into the pack survive because the ids
- * are stable. An empty pack is simply the case where every Item is created.
- *
- * WHAT IS IN HERE AND WHY IS NOT DECIDED HERE. pack-items.js holds the
- * roster walk and every ruling behind it, and the comparison (planItemSync);
- * this function only reads the pack and writes what the plan says.
- *
- * Folders one at a time for the same reason buildRollTables does it: each
- * level needs its parent's id. A folder no roster names is deleted once it is
- * empty.
- */
-function folderPath(folder)
-{
-  const parts = [];
-  for(let f = folder; f; f = f.folder) parts.unshift(f.name);
-  return parts.join("/");
-}
-
-export async function syncItemPack()
-{
-  if(!game.user.isGM) return null;
-  const designated = game.users?.activeGM;               // same guard as buildEmptyPacks
-  if(designated && designated.id !== game.user.id) return null;
-  const pack = game.packs.get(ITEM_PACK);
+  const pack = game.packs.get(packId);
   if(!pack) return null;
+  const fingerprint = contentHash(JSON.stringify([version, content.docs]));
+  const count = pack.index.size;
+  if(count && stored[packId] === fingerprint && count === content.docs.length) return null;
 
-  const groups = await buildPackItems();
-  const want = withStableIds(pack.collection, groups.flatMap(g => g.docs.map(doc => ({ ...doc, folder: g.folder }))));
-  const pathOf = new Map(pack.folders.map(f => [f.id, folderPath(f)]));
-  const have = (await pack.getDocuments()).map(d =>
-  {
-    const o = d.toObject();
-    return { ...o, folder: o.folder ? (pathOf.get(o.folder) ?? null) : null };
-  });
-  const plan = planItemSync(want, have);
-
-  const wantedPaths = new Set();
-  for(const g of groups)
-  {
-    const parts = g.folder.split("/");
-    for(let i = 1; i <= parts.length; i++) wantedPaths.add(parts.slice(0, i).join("/"));
-  }
-  const staleFolders = () => pack.folders.filter(f => !wantedPaths.has(folderPath(f)));
-  const missingFolders = [...new Set(groups.map(g => g.folder))]
-    .filter(p => ![...pathOf.values()].includes(p));
-
-  const writes = plan.create.length + plan.update.length + plan.recreate.length + plan.remove.length;
-  if(!writes && !missingFolders.length && !staleFolders().length) return null;
-
-  let foldersRemoved = 0;
   await withUnlocked(pack, async () =>
   {
-    const resolve = makeFolderResolver(pack.collection, "Item");
-    const folderIds = new Map();
-    for(const g of groups) folderIds.set(g.folder, (await resolve(g.folder)).id);
-    const placed = docs => docs.map(d => ({ ...d, folder: folderIds.get(d.folder) }));
+    const opts = { pack: packId };
+    const ids = [...pack.index.keys()];
+    if(ids.length) await content.cls.deleteDocuments(ids, opts);
+    const folders = pack.folders.map(f => f.id);
+    if(folders.length) await Folder.deleteDocuments(folders, opts);
 
-    const opts = { pack: pack.collection };
-    const gone = [...plan.remove, ...plan.recreate.map(d => d._id)];
-    if(gone.length) await Item.deleteDocuments(gone, opts);
-    const fresh = [...plan.create, ...plan.recreate];
-    if(fresh.length) await Item.createDocuments(placed(fresh), { ...opts, keepId: true });
-    if(plan.update.length) await Item.updateDocuments(placed(plan.update), opts);
-
-    // Deepest first. Every Item no roster names is already gone, so a folder
-    // no roster names is empty by now.
-    const stale = staleFolders()
-      .sort((a, b) => folderPath(b).split("/").length - folderPath(a).split("/").length);
-    for(const f of stale) { await f.delete(); foldersRemoved++; }
+    let docs = content.docs;
+    if(content.folderType)
+    {
+      // Folders first, and one path at a time: each level needs its parent's id.
+      const resolve = makeFolderResolver(packId, content.folderType);
+      const folderIds = new Map();
+      for(const path of new Set(docs.map(d => d.folder).filter(Boolean)))
+        folderIds.set(path, (await resolve(path)).id);
+      docs = docs.map(d => ({ ...d, folder: d.folder ? folderIds.get(d.folder) : null }));
+    }
+    // One createDocuments call per pack - this runs during world load.
+    await content.cls.createDocuments(docs, { ...opts, keepId: true });
   });
-  return { created: plan.create.length, updated: plan.update.length + plan.recreate.length,
-           deleted: plan.remove.length, foldersRemoved };
+  return { fingerprint, count: content.docs.length, built: count === 0 };
 }
 
 /**
- * Populate any declared pack that is empty. Safe to call on every load.
- * Returns a short report, or null when there was nothing to do.
+ * Every data pack, in turn. Returns { done: [{ label, count, built }], errors,
+ * art } or null when this client is not the one to do it.
  */
-export async function buildEmptyPacks()
+export async function syncDataPacks()
 {
   if(!game.user.isGM) return null;
 
   // ONE client builds, not every GM. isGM alone is not enough: this world has
-  // two GM-privileged accounts (Matt's Gamemaster and the `claude` automation
-  // account), and two GMs loading an empty world within a few seconds of each
-  // other would both see "pack is empty", both build, and produce 314
-  // creatures instead of 157 — the emptiness check cannot help, because
-  // neither has written yet when both look. activeGM designates exactly one
-  // connected GM deterministically. The realistic trigger is not two people:
-  // it is automation logging in while a fresh world is launching, which is
-  // precisely what group 71 testing does.
+  // two GM-privileged accounts (Matt's Gamemaster and the claudeGM automation
+  // account), and two GMs loading within a few seconds of each other would both
+  // write. activeGM designates exactly one connected GM deterministically.
   //
   // FAIL OPEN, NOT CLOSED. Compare ids rather than documents, and treat a
-  // missing activeGM as "go ahead" rather than "stop". If this property ever
-  // moves or is undefined on a given core version, a strict check would make
-  // the build silently never run — an empty compendium and no error, which is
-  // a far worse failure than the duplicate it guards against.
+  // missing activeGM as "go ahead": a strict check that silently never ran
+  // would be an empty compendium and no error, a far worse failure than the
+  // duplicate it guards against.
   const designated = game.users?.activeGM;
   if(designated && designated.id !== game.user.id) return null;
 
-  const bestiary = game.packs.get(BESTIARY_PACK);
-  const pets = game.packs.get(PETS_PACK);
-  const steeds = game.packs.get(STEEDS_PACK);
-  const vehicles = game.packs.get(VEHICLES_PACK);
-  const rolltables = game.packs.get(ROLLTABLE_PACK);
-  const todo = [];
-  if(bestiary && bestiary.index.size === 0) todo.push("bestiary");
-  if(pets && pets.index.size === 0) todo.push("pets");
-  if(steeds && steeds.index.size === 0) todo.push("steeds");
-  if(vehicles && vehicles.index.size === 0) todo.push("vehicles");
-  if(rolltables && rolltables.index.size === 0) todo.push("rolltables");
-  if(!todo.length) return null;
+  const stored = foundry.utils.deepClone(game.settings.get("vaarn", FINGERPRINT_SETTING) ?? {});
+  const version = game.system?.version ?? "";
+  const report = { done: [], errors: [], art: null };
+  const plan = [
+    [ITEM_PACK, "Items", () => itemContent()],
+    [BESTIARY_PACK, "Bestiary", async () => { report.art = await artAvailable(); return bestiaryContent(report.art); }],
+    [PETS_PACK, "Pets", () => ({ cls: Actor, docs: withStableIds(PETS_PACK, PETS.map(buildPetDoc)) })],
+    [STEEDS_PACK, "Steeds", () => ({ cls: Actor, docs: withStableIds(STEEDS_PACK, STEEDS.map(buildSteedDoc)) })],
+    [VEHICLES_PACK, "Vehicles", () => vehicleContent()],
+    [ROLLTABLE_PACK, "RollTables", () => rolltableContent()]
+  ];
 
-  const report = { creatures: 0, pets: 0, steeds: 0, vehicles: 0, tables: 0, art: false, errors: [] };
-
-  if(todo.includes("bestiary"))
+  let changed = false;
+  for(const [packId, label, make] of plan)
   {
-    // Checked once, and only when there is actually a bestiary to build.
-    report.art = await artAvailable();
-    try { report.creatures = await withUnlocked(bestiary, () => buildBestiary(bestiary, report.art)); }
+    try
+    {
+      const r = await syncDataPack(packId, await make(), stored, version);
+      if(!r) continue;
+      stored[packId] = r.fingerprint;
+      changed = true;
+      report.done.push({ label, count: r.count, built: r.built });
+    }
     catch(err)
     {
-      // A failed build must not take the world down with it. The GM empties
-      // the pack and reloads (the notice below says so); in this repo,
-      // macros/dev/import-bestiary.js is a further fallback that never ships.
-      console.error("Vaarn | building the Bestiary pack failed:", err);
-      report.errors.push(`Bestiary: ${err.message}`);
+      // A failed build must not take the world down with it, nor stop the
+      // packs after it. Its fingerprint is not stored, so the next load tries again.
+      console.error(`Vaarn | building the ${label} pack failed:`, err);
+      report.errors.push(`${label}: ${err.message}`);
     }
   }
-
-  if(todo.includes("pets"))
-  {
-    try { report.pets = await withUnlocked(pets, () => buildPets(pets)); }
-    catch(err)
-    {
-      console.error("Vaarn | building the Pets pack failed:", err);
-      report.errors.push(`Pets: ${err.message}`);
-    }
-  }
-
-  if(todo.includes("steeds"))
-  {
-    try { report.steeds = await withUnlocked(steeds, () => buildSteeds(steeds)); }
-    catch(err)
-    {
-      console.error("Vaarn | building the Steeds pack failed:", err);
-      report.errors.push(`Steeds: ${err.message}`);
-    }
-  }
-
-  if(todo.includes("vehicles"))
-  {
-    try { report.vehicles = await withUnlocked(vehicles, () => buildVehicles(vehicles)); }
-    catch(err)
-    {
-      console.error("Vaarn | building the Vehicles pack failed:", err);
-      report.errors.push(`Vehicles: ${err.message}`);
-    }
-  }
-
-  if(todo.includes("rolltables"))
-  {
-    try { report.tables = await withUnlocked(rolltables, () => buildRollTables(rolltables)); }
-    catch(err)
-    {
-      console.error("Vaarn | building the RollTables pack failed:", err);
-      report.errors.push(`RollTables: ${err.message}`);
-    }
-  }
-
+  if(changed) await game.settings.set("vaarn", FINGERPRINT_SETTING, stored);
   return report;
 }
 
@@ -579,6 +459,10 @@ export async function syncMusicPack()
 /** Wire the build into world load. Called from knave.js. */
 export function registerPackBuild()
 {
+  // The data packs' fingerprints (Compendium Sync on Data Change): hidden, world-wide.
+  Hooks.once("init", () => game.settings.register("vaarn", FINGERPRINT_SETTING,
+    { scope: "world", config: false, type: Object, default: {} }));
+
   Hooks.once("ready", async () =>
   {
     // The macro pack first and on its own: it runs on every load, and a
@@ -613,59 +497,31 @@ export function registerPackBuild()
       ui.notifications.error(`Vaarn: could not update the Vaarn Music compendium — ${err.message}. See the console.`);
     }
 
-    // Items on their own too (Item Pack Repair, 2026-10-04).
-    try
-    {
-      const m = await syncItemPack();
-      if(m)
-      {
-        const parts = [];
-        if(m.created) parts.push(`added ${m.created}`);
-        if(m.updated) parts.push(`updated ${m.updated}`);
-        if(m.deleted) parts.push(`removed ${m.deleted}`);
-        if(m.foldersRemoved) parts.push(`removed ${m.foldersRemoved} empty folder${m.foldersRemoved === 1 ? "" : "s"}`);
-        if(!parts.length) parts.push("rebuilt its folders");
-        ui.notifications.info(`Vaarn: Vaarn Items compendium ${parts.join(", ")} to match the system's data.`);
-      }
-    }
-    catch(err)
-    {
-      console.error("Vaarn | item pack sync failed:", err);
-      ui.notifications.error(`Vaarn: could not update the Vaarn Items compendium — ${err.message}. See the console.`);
-    }
-
+    // The data packs (Compendium Sync on Data Change, 2026-10-14).
     let report;
-    try { report = await buildEmptyPacks(); }
+    try { report = await syncDataPacks(); }
     catch(err)
     {
-      console.error("Vaarn | pack build failed:", err);
+      console.error("Vaarn | pack sync failed:", err);
       return;
     }
-    if(!report) return;                            // packs already populated
+    if(!report) return;                            // not the designated GM
 
-    const built = [];
-    if(report.creatures) built.push(`${report.creatures} creatures`);
-    if(report.pets) built.push(`${report.pets} pets`);
-    if(report.steeds) built.push(`${report.steeds} steeds`);
-    if(report.vehicles) built.push(`${report.vehicles} vehicles`);
-    if(report.tables) built.push(`${report.tables} RollTables`);
-
-    if(built.length)
+    if(report.done.length)
     {
+      const list = report.done.map(d => `${d.label} (${d.count})`);
+      const verb = report.done.every(d => d.built) ? "built" : "updated";
       // Say when art was skipped. Silence here would look identical to a
-      // build that simply had no art to place, and the GM should know which
-      // they got before wondering where the tokens went.
-      const artNote = report.creatures && !report.art
+      // build that simply had no art to place.
+      const artNote = report.done.some(d => d.label === "Bestiary") && !report.art
         ? " Token art is not installed, so creatures use Foundry's default icon."
         : "";
-      ui.notifications.info(`Vaarn: built ${built.join(" and ")} into the system compendiums.${artNote}`);
+      ui.notifications.info(`Vaarn: ${verb} the ${list.join(", ")} compendium${list.length === 1 ? "" : "s"} to match the system's data.${artNote}`);
     }
     if(report.errors.length)
       // Only what a release install contains (foundry-system-index.csv "Pack
-      // Build Error Names Only Shipped Files", RULED 2026-09-27 by Matt):
-      // macros/dev/ never ships, so the fallback is the build itself - it
-      // refills any EMPTY pack on the next load, and a failed build may have
-      // left one half-filled.
-      ui.notifications.error(`Vaarn: pack build had errors — ${report.errors.join("; ")}. To try again, empty the compendium and reload the world. Details are in the console (F12).`);
+      // Build Error Names Only Shipped Files", RULED 2026-09-27 by Matt): the
+      // fallback is the sync itself - a failed pack is tried again on the next load.
+      ui.notifications.error(`Vaarn: pack build had errors — ${report.errors.join("; ")}. Reload the world to try again. Details are in the console (F12).`);
   });
 }

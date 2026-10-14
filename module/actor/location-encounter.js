@@ -40,5 +40,15 @@ export async function rollPartyLocationEncounter()
     const { total, entries, entry } = await rollSection(sec.page);
     return { where: `${sec.region}, ${sec.name}`, text: entry.text, creature: entry.creature ?? null, total, die: entries.length };
   }
+  // Settlement Clock Environment (2026-10-12): the party's settlement's In Settlement Encounters, on its Overview die
+  if(env === "settlement")
+  {
+    const { partySettlementEntries } = await import("../settlement/settlement-clock.js");
+    const { loc, entries, name } = await partySettlementEntries();
+    if(!loc || !entries.length) return null;
+    const roll = await new Roll(`1d${entries.length}`).evaluate();
+    const e = entries[roll.total - 1];
+    return { where: name, text: e.text, creature: e.creature, total: roll.total, die: entries.length };
+  }
   return null;
 }

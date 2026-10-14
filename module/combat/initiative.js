@@ -281,15 +281,30 @@ export class VaarnCombat extends Combat {
    * clicking the button Foundry drew for them.
    */
   async rollInitiative(ids, options = {}) {
+    if (this.notStartedWarning()) return this;
     return this.recomputeInitiative({ announce: true });
   }
 
   async rollAll(options) {
+    if (this.notStartedWarning()) return this;
     return this.recomputeInitiative({ announce: true });
   }
 
   async rollNPC(options) {
+    if (this.notStartedWarning()) return this;
     return this.recomputeInitiative({ announce: true });
+  }
+
+  /**
+   * NOT BEFORE THE START (Matt, 2026-10-11, from a playtest). Start Combat
+   * rolls initiative, so a roll made before it was thrown away unseen. Before
+   * the combat starts the roll controls say so and roll nothing. True when it
+   * warned. A player's click still does nothing, as before.
+   */
+  notStartedWarning() {
+    if (this.started || !game.user.isGM) return false;
+    ui.notifications.warn("Initiative is rolled when you start the combat.");
+    return true;
   }
 
   // ROLLED BEFORE THE ROUND TURNS, not after (Turn-Timed Round Card, RULED

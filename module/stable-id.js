@@ -54,3 +54,14 @@ export function withStableIds(pack, docs, keyOf = d => d.name)
 {
   return docs.map(d => ({ ...d, _id: stableId(pack, keyOf(d)) }));
 }
+
+/**
+ * A fingerprint of `text` - two seeded cyrb53 hashes, 106 bits - for telling
+ * whether a compendium's built content changed (Compendium Sync on Data Change,
+ * RULED 2026-10-14). Not secret, only a change detector.
+ */
+export function contentHash(text)
+{
+  const s = String(text);
+  return `${cyrb53(s, 7).toString(36)}-${cyrb53(s, 11).toString(36)}`;
+}

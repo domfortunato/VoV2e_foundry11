@@ -383,7 +383,7 @@ export function sprungSentence(spec, tally)
   return `<p>Caught: ${caught.join(", ") || "nobody"}.`
     + (spared.length ? ` Not caught: ${spared.map(s => `${s.name} (${s.why})`).join(", ")}.` : "")
     + `</p><p>Every ambusher attacks with ADV this round against those caught`
-    + `${spared.length ? "; those not caught act this round too" : ""}. Then roll initiative as normal.</p>`;
+    + `${spared.length ? "; those not caught act this round too" : ""}. Then start the combat to roll initiative.</p>`;
 }
 
 /**
@@ -663,14 +663,14 @@ export function cardContent(spec, tally)
       verdict = tally.sprung
         ? `<p><b>The watch is caught out.</b></p>` + sprungSentence(spec, tally)
         : `<p><b>The watch raises the alarm.</b> `
-          + `Nobody is surprised. Roll initiative as normal.</p>`;
+          + `Nobody is surprised. Start the combat to roll initiative.</p>`;
     }
     else
     {
       verdict = tally.sprung
         ? `<p><b>The ambush springs.</b> ${tally.failed} of ${tally.total} failed.</p>` + sprungSentence(spec, tally)
         : `<p><b>No ambush.</b> Only ${tally.failed} of ${tally.total} failed — `
-          + `not more than half. Roll initiative as normal.</p>`;
+          + `not more than half. Start the combat to roll initiative.</p>`;
     }
   }
 
@@ -892,7 +892,7 @@ export async function resolveAmbush(message, spec, tally)
   const { caught, spared } = caughtLists(spec, tally);
   const sprungTail = `Every ambusher attacks with ADV this round against ${caught.join(", ") || "nobody"}`
     + `${spared.length ? `; ${spared.map(s => s.name).join(", ")} act${spared.length === 1 ? "s" : ""} this round too` : ""}. `
-    + `Initiative is calculated as normal afterwards.`;
+    + `Then start the combat to roll initiative.`;
 
   const why = tally.byOverride
     // THE SPACE BELONGS TO THE WATCH BRANCH, not to the join. Splitting the
@@ -908,13 +908,13 @@ export async function resolveAmbush(message, spec, tally)
         ? `<p><b>${spec.ambusherName} catches the camp unawares.</b> The watch `
           + `failed its Save. ${sprungTail}</p>`
         : `<p><b>${spec.ambusherName} is spotted.</b> The watch passed its Save, `
-          + `so nobody is surprised. Roll initiative as normal.</p>`
+          + `so nobody is surprised. Start the combat to roll initiative.</p>`
       : tally.sprung
         ? `<p><b>${spec.ambusherName}'s ambush springs.</b> ${tally.failed} of `
           + `${tally.total} failed the save. ${sprungTail}</p>`
         : `<p><b>${spec.ambusherName}'s ambush fails.</b> Only ${tally.failed} of `
-          + `${tally.total} failed the save, which is not more than half. Roll `
-          + `initiative as normal.</p>`;
+          + `${tally.total} failed the save, which is not more than half. Start `
+          + `the combat to roll initiative.</p>`;
 
   await ChatMessage.create({
     content: why,

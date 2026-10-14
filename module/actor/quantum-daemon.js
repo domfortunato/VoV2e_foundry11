@@ -10,7 +10,7 @@
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-export async function createQuantumDaemon(size)
+export async function createQuantumDaemon(size, { folder: folderId = null } = {})
 {
   const { DAEMON_SIZES, DAEMON_IDENTITY, DAEMON_ATTACKS_ABILITIES } =
     await import("/systems/vaarn/module/actor/quantum-daemon-data.js");
@@ -42,7 +42,8 @@ export async function createQuantumDaemon(size)
     bioLines.push(`<p><b>Attack${n}:</b> ${p.attack}</p><p><b>Ability${n}:</b> ${p.ability}</p>`);
   });
 
-  let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
+  // A vault's special room passes its level's folder (vault-folder.js).
+  let folder = folderId ? game.folders.get(folderId) : game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
   if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
 
   const actorCls = getDocumentClass("Actor");

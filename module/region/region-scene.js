@@ -4,8 +4,15 @@
  * Makes a region's hex Scene from its journal (RULED 2026-10-03, Matt):
  *
  *   the map      region-paint.js's drawing at the Scene's own scale - ground,
- *                relief, Landscape patterns, location icons, landmark stars -
- *                with no routes and no text, as the background image
+ *                relief, Landscape patterns, landmark stars, a plain disc at
+ *                each location (no icon: it says only that a place is there,
+ *                RULED 2026-10-12, Matt) - with no routes and no text, as the
+ *                background image
+ *   locations    each a hidden icon TILE (its marker as the map paints it,
+ *                one image per type, tint and hex size, in the map folder's
+ *                markers/) and, if named, a hidden name LABEL - revealed from
+ *                the location's page (Region Location Reveal, RULED 2026-10-12,
+ *                Matt); the Scene's regionScene flag says reveal: true
  *   the grid     Foundry's pointy-topped odd-row hexes, one hex per day: grid
  *                units are days, one to a hex
  *   vision       token vision and fog of war on, global light off at
@@ -14,20 +21,22 @@
  *                light lets a token see the whole map - both tested in
  *                Foundry 11, 2026-10-03)
  *   the party    one shared "Party" actor (players Observer, so they see what
- *                it sees and the GM moves it), its token unlinked, sight 1 day,
- *                at the region's first location
- *   pins         one per location, linking its page: its icon over the painted
- *                one, "Name (Type)"; one per landmark, linking its section's
+ *                it sees and the GM moves it), its token unlinked, sight 1 day;
+ *                no token is placed - the GM drags the actor onto the hex the
+ *                party starts on (RULED 2026-10-12, Matt), and the Scene opens
+ *                on the region's first location
+ *   pins         one per location, linking its page: its icon over its tile,
+ *                "Name (Type)"; one per landmark, linking its section's
  *                page: the star, the landmark's name
  *   routes       one hidden Drawing per route - see makeRoutes - and a pin
  *                halfway along it, linking its page (hazardous ones red)
  *
- * sceneGeometry is pure, for the test.
+ * sceneGeometry and locationPlaceData are pure, for the test.
  */
 
 import { generateRegion, parseRegionCode, SCENE_LIMIT } from "./region-layout.js";
 import { nameRegion } from "./region-names.js";
-import { paintRegion, loadRegionIcons, toPx, TYPE_ICON, SURROUND, tintOf } from "./region-paint.js";
+import { paintRegion, paintMarker, markerRadius, markerReach, loadRegionIcons, toPx, TYPE_ICON, SURROUND, tintOf } from "./region-paint.js";
 
 export const SCENE_FOLDER = "Region Scenes";
 export const PARTY_NAME = "Party";
@@ -96,6 +105,71 @@ export function makeRoutes(W, view, S)
   });
 }
 
+/** A marker image's file name: one per location type, Landscape tint and hex size, shared by every region. Pure. */
+export function markerFile(type, landscape, s)
+{
+  return `${slug(type)}-${slug(landscape || "none")}-${Math.round(s)}.webp`;
+}
+
+/** A marker image's side: the whole mark - a Vault's diamond included - with a pixel to spare. Pure. */
+export const markerSize = s => 2 * Math.ceil(markerReach(s)) + 2;
+
+/**
+ * Each location as a hidden icon TILE - its marker, as the map once painted it - and, if it has a name, a hidden name
+ * LABEL under it (Region Location Reveal, RULED 2026-10-12, Matt: the name only; the GM reveals type and name apart).
+ * `dir` is where the marker images are. Pure.
+ */
+export function locationPlaceData(W, view, dir)
+{
+  const s = view.s, size = markerSize(s), rad = markerRadius(s), fontSize = Math.max(18, Math.round(s * 0.42));
+  const tiles = [], drawings = [];
+  for(const L of W.locs)
+  {
+    const p = toPx(L, view);
+    tiles.push({ texture: { src: `${dir}/${markerFile(L.type, W.sections[L.section]?.landscape, s)}` },
+      x: Math.round(p.x - size / 2), y: Math.round(p.y - size / 2), width: size, height: size, hidden: true,
+      flags: { vaarn: { regionTile: { loc: L.id, layer: 0 } } } });
+    if(!L.name) continue;
+    const w = Math.round(s * 5), h = Math.round(fontSize * 1.6);
+    drawings.push({ shape: { type: "r", width: w, height: h }, x: Math.round(p.x - w / 2), y: Math.round(p.y + rad + 2),
+      text: L.name, fontSize, fontFamily: "Signika", textColor: "#ece6ee", fillType: 0, strokeWidth: 0, hidden: true,
+      flags: { vaarn: { regionLabel: { loc: L.id } } } });
+  }
+  return { tiles, drawings };
+}
+
+/** Draw and upload each marker image the region needs that is not already saved. Foundry only. */
+async function makeMarkers(W, s, dir, icons)
+{
+  return ensureMarkers(W.locs.map(L => [L.type, W.sections[L.section]?.landscape]), s, dir, icons);
+}
+
+/** Draw and upload the marker image for each [type, landscape] not already saved in `dir`. Foundry only. */
+export async function ensureMarkers(pairs, s, dir, icons)
+{
+  icons ??= await loadRegionIcons();
+  const have = new Set((await FilePicker.browse("data", dir)).files.map(x => x.split("/").pop()));
+  const size = markerSize(s), need = new Map();
+  for(const [type, ls] of pairs) { const name = markerFile(type, ls, s); if(!have.has(name)) need.set(name, [type, ls]); }
+  for(const [name, [type, landscape]] of need)
+  {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    paintMarker(c.getContext("2d"), { x: size / 2, y: size / 2 }, s, type, tintOf(landscape), icons);
+    const blob = await new Promise(resolve => c.toBlob(resolve, "image/webp", 0.95));
+    const up = await FilePicker.upload("data", dir, new File([blob], name, { type: "image/webp" }), {}, { notify: false });
+    if(!up?.path) throw new Error(`The ${type} marker did not upload.`);
+  }
+}
+
+export async function markerDirectory()
+{
+  const dir = `${await mapDirectory()}/markers`;
+  const parent = await FilePicker.browse("data", MAP_DIR());
+  if(!parent.dirs.includes(dir)) await FilePicker.createDirectory("data", dir);
+  return dir;
+}
+
 async function mapDirectory()
 {
   const dir = MAP_DIR();
@@ -125,11 +199,11 @@ export async function makeRegionScene(journal)
   const W = regionFromFlag(f);
   const g = sceneGeometry(W, W.settings.hexPx), S = g.S;
 
-  // the map: the painter at the Scene's scale, no routes, no text (RULED)
+  // the map: the painter at the Scene's scale, no routes, no text (RULED), each location a plain marker (Region Location Reveal)
   const canvas = document.createElement("canvas");
   canvas.width = g.width; canvas.height = g.height;
   const icons = await loadRegionIcons();
-  paintRegion(canvas.getContext("2d"), W, g.view, { w: g.width, h: g.height }, { routes: false, labels: false, grid: false, icons, dpr: 1 });
+  paintRegion(canvas.getContext("2d"), W, g.view, { w: g.width, h: g.height }, { routes: false, labels: false, grid: false, locations: "plain", icons, dpr: 1 });
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.9));
   const file = new File([blob], `${slug(journal.name)}-${journal.id}-${Date.now()}.webp`, { type: "image/webp" });
   const upload = await FilePicker.upload("data", await mapDirectory(), file, {}, { notify: false });
@@ -137,15 +211,17 @@ export async function makeRegionScene(journal)
 
   let folder = game.folders.find(x => x.name === SCENE_FOLDER && x.type === "Scene");
   if(!folder) folder = await Folder.create({ name: SCENE_FOLDER, type: "Scene" });
-  const party = await partyActor();
-  const start = toPx(W.start, g.view), tall = 2 * S / Math.sqrt(3);
+  // the Party actor is made if missing, but no token is placed: the GM drags it onto the hex the party starts on
+  // (RULED 2026-10-12, Matt)
+  await partyActor();
+  const start = toPx(W.start, g.view);
+  const markers = await markerDirectory();
+  const { tiles, drawings: labels } = locationPlaceData(W, g.view, markers);
+  await makeMarkers(W, g.view.s, markers, icons);
   // the pin's icon the size the map paints it (region-paint.js: a disc of 0.82 hex radii, its icon 1.45 times that),
   // so it sits exactly over the painted one and the place itself is the link (RULED 2026-10-03, Matt: a smaller
   // copy on top looked like a bug)
   const pinSize = Math.round((S / Math.sqrt(3)) * 0.82 * 1.45);
-  const tokenData = (await party.getTokenDocument({ x: Math.round(start.x - S / 2), y: Math.round(start.y - tall / 2), actorLink: false,
-    sight: { enabled: true, range: 1 } })).toObject();
-
   const scene = await Scene.create({
     name: journal.name, folder: folder.id, active: false, navigation: false,
     width: g.width, height: g.height, padding: 0, backgroundColor: SURROUND,
@@ -174,13 +250,12 @@ export async function makeRegionScene(journal)
         texture: { src: R.hazard ? "icons/svg/hazard.svg" : "systems/vaarn/module/icons/region/route-signpost.svg", tint: R.hazard ? "#ff5a70" : "#d8e1f5" },
         iconSize: Math.round(S * 0.32), text: `Route ${R.id + 1}: ${R.days} day${R.days === 1 ? "" : "s"}${R.hazard ? ", " + R.hazard : ""}`, fontSize: 18,
         textAnchor: CONST.TEXT_ANCHOR_POINTS.BOTTOM }; })),
-    drawings: makeRoutes(W, g.view, S),
-    flags: { vaarn: { regionScene: { journalId: journal.id } } }
+    tiles,
+    drawings: makeRoutes(W, g.view, S).concat(labels),
+    // reveal: the Scene's locations are hidden tiles the GM reveals from their pages (Region Location Reveal); a
+    // region Scene made before has its locations painted, and its pages offer no reveal controls
+    flags: { vaarn: { regionScene: { journalId: journal.id, reveal: true } } }
   });
-  // The party token is made after the Scene: made inside Scene.create its actor delta was stored with a null id,
-  // and a player's client then had no actor for the token - no vision through it (found 2026-10-03, Group 493).
-  delete tokenData.delta; delete tokenData._id;
-  await scene.createEmbeddedDocuments("Token", [tokenData]);
   await journal.setFlag("vaarn", "region", { ...f, scene: scene.id });
   return scene;
 }

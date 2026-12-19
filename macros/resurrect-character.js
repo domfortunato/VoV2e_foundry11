@@ -18,7 +18,7 @@
 async function openDialog()
 {
   if(!game.user.isGM) return ui.notifications.warn("Only the Referee resurrects the dead.");
-  const R = await import("/systems/vaarn/module/actor/resurrection.js");
+  const R = await import(foundry.utils.getRoute("systems/vaarn/module/actor/resurrection.js"));
 
   const pcs = game.actors.filter(a => a.type === "character").sort((a, b) => a.name.localeCompare(b.name));
   if(!pcs.length) return ui.notifications.warn("There is no character to resurrect.");

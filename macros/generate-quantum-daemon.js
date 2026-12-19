@@ -33,7 +33,7 @@
 
 async function generateQuantumDaemon(size)
 {
-  const { createQuantumDaemon } = await import("/systems/vaarn/module/actor/quantum-daemon.js");
+  const { createQuantumDaemon } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/quantum-daemon.js"));
   const actor = await createQuantumDaemon(size);
   ui.notifications.info(`Created "${actor.name}" (${size} Quantum Daemon) in the "Generated Creatures" folder. Roll its Level, AV and Morale from its sheet.`);
 }

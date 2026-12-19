@@ -750,7 +750,7 @@ export class KnaveCharacterCreator extends Application
     const { base } = rollWeaponBase(table, "Basic", d);
     const tag = BASIC_TAGS[d(20) - 1];
     // Faith-Named Religious Weapon Tags (2026-10-09): a Sacred or Blasphemous one names a faith.
-    const { pickWeaponFaith, hasFaithTag } = await import("/systems/vaarn/module/item/weapon-faith.js");
+    const { pickWeaponFaith, hasFaithTag } = await import("../item/weapon-faith.js");
     const faith = hasFaithTag([tag.name]) ? await pickWeaponFaith() : null;
     this.state.equipment.weapon =
     {
@@ -835,7 +835,7 @@ export class KnaveCharacterCreator extends Application
     const table = this.state.boonWeaponType === "melee" ? MELEE_WEAPONS : RANGED_WEAPONS;
     const { base } = rollWeaponBase(table, "Advanced", d);
     const basicTag = BASIC_TAGS[d(20) - 1];
-    const { pickWeaponFaith, hasFaithTag } = await import("/systems/vaarn/module/item/weapon-faith.js");
+    const { pickWeaponFaith, hasFaithTag } = await import("../item/weapon-faith.js");
     const faith = hasFaithTag([basicTag.name]) ? await pickWeaponFaith() : null;
     const advTag = ADVANCED_TAGS[d(20) - 1];
     this.state.boon =

@@ -43,13 +43,13 @@
 // one every generator macro makes into module/ code.
 async function generateMonster(knownType)
 {
-  const { generateMonster: roll } = await import("/systems/vaarn/module/actor/monster-generator.js");
+  const { generateMonster: roll } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/monster-generator.js"));
   return roll(knownType);
 }
 
 async function openDialog()
 {
-  const { CORE_STATS } = await import("/systems/vaarn/module/actor/monster-generator-data.js");
+  const { CORE_STATS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/monster-generator-data.js"));
   const types = [...new Set(CORE_STATS.map(c => c.type))];
   const options = ["<option value=\"\">Random</option>", ...types.map(t => `<option value="${t}">${t}</option>`)].join("");
 

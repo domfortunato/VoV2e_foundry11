@@ -17,5 +17,5 @@
  * the hotbar.
  */
 
-const { openRegionWindow } = await import("/systems/vaarn/module/region/region-window.js");
+const { openRegionWindow } = await import(foundry.utils.getRoute("systems/vaarn/module/region/region-window.js"));
 openRegionWindow();

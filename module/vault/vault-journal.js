@@ -290,7 +290,7 @@ export function encounterEntriesFrom(plan, z)
 /** Every level's encounter table, filled to ENCOUNTER_MIN from Lair Rooms at the level's depth. Browser only. */
 export async function buildEncounterTables(plan)
 {
-  const { planLair } = await import("/systems/vaarn/module/actor/lair-rooms-roller.js");
+  const { planLair } = await import("../actor/lair-rooms-roller.js");
   const levels = [...new Set(plan.layout.rooms.map(r => r.z))].sort((a, b) => a - b);
   const tables = [];
   for(const z of levels)

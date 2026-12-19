@@ -33,7 +33,7 @@
 // alt form, both carrying the name link in their flags already.
 async function generateAdvancedExotica()
 {
-  const { buildAdvancedExotica } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildAdvancedExotica } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const data = await buildAdvancedExotica();
   const entry = data.exoticaEntry;
   const created = await getDocumentClass("Item").createDocuments(data);

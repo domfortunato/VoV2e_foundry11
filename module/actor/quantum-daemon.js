@@ -13,10 +13,10 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 export async function createQuantumDaemon(size, { folder: folderId = null } = {})
 {
   const { DAEMON_SIZES, DAEMON_IDENTITY, DAEMON_ATTACKS_ABILITIES } =
-    await import("/systems/vaarn/module/actor/quantum-daemon-data.js");
-  const { rolledStatItems, rolledFormula } = await import("/systems/vaarn/module/actor/rolled-stat.js");
-  const { attackWeaponItem } = await import("/systems/vaarn/module/actor/generated-gear.js");
-  const { specialItems, DAEMON_INCORPOREAL_ENTRY, DAEMON_DEFENSES, daemonDefenseFlags, defenseNoteItem } = await import("/systems/vaarn/module/actor/generated-specials.js");
+    await import("./quantum-daemon-data.js");
+  const { rolledStatItems, rolledFormula } = await import("./rolled-stat.js");
+  const { attackWeaponItem } = await import("./generated-gear.js");
+  const { specialItems, DAEMON_INCORPOREAL_ENTRY, DAEMON_DEFENSES, daemonDefenseFlags, defenseNoteItem } = await import("./generated-specials.js");
 
   const conf = DAEMON_SIZES[size];
   const identity = pick(DAEMON_IDENTITY);
@@ -78,7 +78,7 @@ export async function createQuantumDaemon(size, { folder: folderId = null } = {}
   // INCORPOREAL, both sides (RULED 2026-10-04, Matt): on the Active Effects
   // board from the start, so it takes and deals no damage until the Referee
   // removes the entry when the Daemon is forced to manifest.
-  const { addEntry } = await import("/systems/vaarn/module/time/effect-board.js");
+  const { addEntry } = await import("../time/effect-board.js");
   await addEntry(actor, DAEMON_INCORPOREAL_ENTRY);
 
   return actor;

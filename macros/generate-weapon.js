@@ -52,7 +52,7 @@
 // onto an actor makes a fresh copy with a new id (weapon-roller.js).
 async function generateWeapon(quality, baseChoice, basicTagChoice, advancedTagChoice, exoticTagChoice, faithChoice = null)
 {
-  const { buildWeapon } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildWeapon } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const data = await buildWeapon(quality, baseChoice, basicTagChoice, advancedTagChoice, exoticTagChoice, null, faithChoice);
   const created = await getDocumentClass("Item").createDocuments(data);
   const [item, altItem] = created;
@@ -66,7 +66,7 @@ async function generateWeapon(quality, baseChoice, basicTagChoice, advancedTagCh
 async function openDialog()
 {
   const { MELEE_WEAPONS, RANGED_WEAPONS, BASIC_TAGS, ADVANCED_TAGS, EXOTIC_TAGS } =
-    await import("/systems/vaarn/module/actor/chargen-data.js");
+    await import(foundry.utils.getRoute("systems/vaarn/module/actor/chargen-data.js"));
 
   const baseOptions = `<option value="">Random</option>` +
     `<optgroup label="Melee">${MELEE_WEAPONS.map(w => `<option value="Melee|${w.name}">${w.name}</option>`).join("")}</optgroup>` +
@@ -74,7 +74,7 @@ async function openDialog()
   const tagOptions = (tags) => `<option value="">Random</option>` + tags.map(t => `<option value="${t.name}">${t.name}</option>`).join("");
   // Faith-Named Religious Weapon Tags (RULED 2026-10-09, Matt): the GM may pick the
   // faith a Sacred or Blasphemous weapon names from the world's; Random by default.
-  const { worldFaiths } = await import("/systems/vaarn/module/item/weapon-faith.js");
+  const { worldFaiths } = await import(foundry.utils.getRoute("systems/vaarn/module/item/weapon-faith.js"));
   const faiths = await worldFaiths();
   // Foundry 11 has no foundry.utils.escapeHTML (found in Group 627: the dialog never opened).
   const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

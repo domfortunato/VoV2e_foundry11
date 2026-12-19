@@ -18,8 +18,8 @@
 
 async function openDialog()
 {
-  const { TREASURE_CACHES, sizesOf } = await import("/systems/vaarn/module/actor/treasure-cache-data.js");
-  const { createCache, sizeLabel } = await import("/systems/vaarn/module/actor/treasure-cache.js");
+  const { TREASURE_CACHES, sizesOf } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/treasure-cache-data.js"));
+  const { createCache, sizeLabel } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/treasure-cache.js"));
 
   const types = Object.keys(TREASURE_CACHES);
   const sizeOptions = (type) => sizesOf(type)

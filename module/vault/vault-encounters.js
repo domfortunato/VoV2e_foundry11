@@ -168,7 +168,7 @@ export function registerVaultEncounterCards()
         ev.currentTarget.disabled = true;
         try
         {
-          const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+          const { spawnNamedCreature } = await import("../actor/bestiary-spawn.js");
           const { vaultLevelFolderId, generatedCreaturesFolderId, folderPathOf } = await import("./vault-folder.js");
           const folder = vault && level ? await vaultLevelFolderId(vault, level) : await generatedCreaturesFolderId();
           const actor = await spawnNamedCreature(name, pack ? { folder, packId: pack } : { folder });

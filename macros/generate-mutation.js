@@ -44,7 +44,7 @@
 // since 2026-10-08, shared with the Follow-Up Roll Button's "Induces Mutations".
 async function generateMutation()
 {
-  const { buildMutation } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildMutation } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const [item] = await getDocumentClass("Item").createDocuments(buildMutation());
 
   ui.notifications.info(`Created "${item.name}" in the Items directory.`);

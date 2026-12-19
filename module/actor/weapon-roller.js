@@ -45,9 +45,9 @@ export function rollWeaponBase(table, quality, d)
 export async function rollWeapon(quality,baseChoice, basicTagChoice, advancedTagChoice, exoticTagChoice, forceKind, faithChoice = null)
 {
   const { MELEE_WEAPONS, RANGED_WEAPONS, BASIC_TAGS, ADVANCED_TAGS, EXOTIC_TAGS } =
-    await import("/systems/vaarn/module/actor/chargen-data.js");
+    await import("./chargen-data.js");
   const { d, pick, normalizeDamageDice, normalizeUsageDie, applyDamageTagModifiers, applySlotTagModifiers, applyTradeValueTagModifiers, applyTierTradeMultiplier } =
-    await import("/systems/vaarn/module/actor/chargen-app.js");
+    await import("./chargen-app.js");
 
   let resolvedBaseKind, base, baseNote = "";
   if(baseChoice)
@@ -72,7 +72,7 @@ export async function rollWeapon(quality,baseChoice, basicTagChoice, advancedTag
   // Faith-Named Religious Weapon Tags (RULED 2026-10-09, Matt): a Sacred or
   // Blasphemous weapon names a faith of the world (weapon-faith.js); faithChoice
   // is Generate Weapon's pick, null for Random. Every weapon generator rolls here.
-  const { pickWeaponFaith, hasFaithTag, faithTagHtml } = await import("/systems/vaarn/module/item/weapon-faith.js");
+  const { pickWeaponFaith, hasFaithTag, faithTagHtml } = await import("../item/weapon-faith.js");
   const faith = hasFaithTag([basicTag.name]) ? await pickWeaponFaith({ choice: faithChoice }) : null;
   const advancedTag = (quality === "Advanced" || quality === "Exotic")
     ? (advancedTagChoice ? ADVANCED_TAGS.find(t => t.name === advancedTagChoice) : ADVANCED_TAGS[d(20) - 1])
@@ -250,12 +250,11 @@ export async function rollWeapon(quality,baseChoice, basicTagChoice, advancedTag
  */
 export async function buildBaseWeapon(kind, name)
 {
-  // RELATIVE, unlike rollWeapon's absolute "/systems/vaarn/..." pair above.
-  // Both resolve identically in Foundry, but only the relative form resolves
-  // outside it, which is what lets tools/test-pack-items.mjs count and check
-  // the compendium's weapons in node. rollWeapon keeps its absolute imports:
-  // it is reached from pasted World Macros as well as from modules, and it is
-  // tested code that this row has no reason to touch.
+  // RELATIVE, as every import in module code: a relative specifier resolves
+  // against this module's own URL whoever calls it (a World Macro too), so it
+  // also works under a routePrefix, where "/systems/vaarn/..." does not. It is
+  // also what lets tools/test-pack-items.mjs count and check the compendium's
+  // weapons in node.
   const { MELEE_WEAPONS, RANGED_WEAPONS } = await import("./chargen-data.js");
   const { normalizeDamageDice, normalizeUsageDie, applyDamageTagModifiers, applySlotTagModifiers, applyTradeValueTagModifiers } =
     await import("./chargen-app.js");

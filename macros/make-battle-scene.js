@@ -14,7 +14,7 @@
 
 async function makeBattleScene()
 {
-  const { openBattleSceneForParty } = await import("/systems/vaarn/module/battle/battle-window.js");
+  const { openBattleSceneForParty } = await import(foundry.utils.getRoute("systems/vaarn/module/battle/battle-window.js"));
   return openBattleSceneForParty();
 }
 

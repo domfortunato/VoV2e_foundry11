@@ -248,7 +248,7 @@ function encounterButtons(page, enc)
         sev.currentTarget.disabled = true;
         try
         {
-          const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+          const { spawnNamedCreature } = await import("../actor/bestiary-spawn.js");
           const actor = await spawnNamedCreature(name, { folder: await vaultLevelFolderId(page.parent.name, enc.level) });
           if(!actor) throw new Error(`${name} is not in the Bestiary.`);
           ui.notifications.info(`Spawned ${actor.name} in "${folderPathOf(actor)}"; its sheet's Roll Encounter rolls how many.`);

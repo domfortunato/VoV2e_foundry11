@@ -86,8 +86,8 @@ export function resolveLairCreatureName(name, LAIR_CREATURE_ALIASES, validNames)
  */
 export async function rollLairCreaturesAtDepth(depth)
 {
-  const { LAIR_DEPTHS, LAIR_CREATURE_ALIASES } = await import("/systems/vaarn/module/actor/lair-rooms-data.js");
-  const { getBestiaryIndex } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+  const { LAIR_DEPTHS, LAIR_CREATURE_ALIASES } = await import("./lair-rooms-data.js");
+  const { getBestiaryIndex } = await import("./bestiary-spawn.js");
   const { result, redirects, finalDepth } = rollLairAtDepth(LAIR_DEPTHS, depth);
   const validNames = new Set((await getBestiaryIndex()).map(c => c.name));
   const names = parseLairCreatureMentions(result).map(m =>
@@ -121,8 +121,8 @@ export async function rollAndSpawnLairInhabitants(depth, folderId)
  */
 export async function planLair(depth)
 {
-  const { LAIR_DEPTHS, LAIR_CREATURE_ALIASES } = await import("/systems/vaarn/module/actor/lair-rooms-data.js");
-  const { getBestiaryIndex } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+  const { LAIR_DEPTHS, LAIR_CREATURE_ALIASES } = await import("./lair-rooms-data.js");
+  const { getBestiaryIndex } = await import("./bestiary-spawn.js");
 
   const { result, redirects, finalDepth } = rollLairAtDepth(LAIR_DEPTHS, depth);
   const parsedMentions = parseLairCreatureMentions(result);
@@ -140,7 +140,7 @@ export async function planLair(depth)
 /** Spawn a planned lair's creatures into the folder. Returns the plan with each mention's actor (null when unresolved). */
 export async function spawnPlannedLair(plan, folderId)
 {
-  const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+  const { spawnNamedCreature } = await import("./bestiary-spawn.js");
   const mentions = [];
   for(const m of plan.mentions)
     mentions.push({ ...m, actor: m.resolvedName ? await spawnNamedCreature(m.resolvedName, { folder: folderId }) : null });

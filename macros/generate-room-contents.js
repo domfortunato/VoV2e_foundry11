@@ -36,8 +36,8 @@
 
 async function generateRoomContents(floor, type, count, vaultName = "", roomName = "")
 {
-  const { planRoom, rollRoomText, createRoomDocuments, roomLines } = await import("/systems/vaarn/module/vault/room-contents.js");
-  const { writeRoomPage, linkTo } = await import("/systems/vaarn/module/actor/room-journal.js");
+  const { planRoom, rollRoomText, createRoomDocuments, roomLines } = await import(foundry.utils.getRoute("systems/vaarn/module/vault/room-contents.js"));
+  const { writeRoomPage, linkTo } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/room-journal.js"));
 
   const card = [count > 1 ? `<h3>Generate Room Contents: ${count} rooms</h3>` : `<h3>Generate Room Contents</h3>`];
   for(let i = 0; i < count; i++)
@@ -61,7 +61,7 @@ async function generateRoomContents(floor, type, count, vaultName = "", roomName
 
 async function openDialog()
 {
-  const { ROOM_TYPES } = await import("/systems/vaarn/module/actor/room-contents-data.js");
+  const { ROOM_TYPES } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/room-contents-data.js"));
   // The vault journal's name is remembered on the GM's own user between runs,
   // since a vault is prepared a room at a time.
   const lastVault = game.user.getFlag("vaarn", "lastVaultJournal") ?? "";

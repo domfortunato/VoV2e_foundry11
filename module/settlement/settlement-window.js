@@ -228,7 +228,7 @@ export class SettlementWindow extends Base
     const fs = Math.max(10, M * 0.016 * v.s);
     for(const d of g.locations)
     {
-      const p = this._toScreen(d.x, d.y), src = iconFile(d), img = src && this._icon("/" + src);
+      const p = this._toScreen(d.x, d.y), src = iconFile(d), img = src && this._icon(foundry.utils.getRoute(src));
       if(d === this.hover || d === this.dragging) { ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.35, 0, Math.PI * 2); ctx.strokeStyle = "#f29ab0"; ctx.lineWidth = 2; ctx.stroke(); }
       if(img) ctx.drawImage(img, p.x - r, p.y - r, r * 2, r * 2);
       else

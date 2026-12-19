@@ -14,7 +14,7 @@
 
 async function recruit(kind, characterId)
 {
-  const { createHireling, HIRELING_KINDS } = await import("/systems/vaarn/module/actor/hireling-builder.js");
+  const { createHireling, HIRELING_KINDS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/hireling-builder.js"));
   const character = game.actors.get(characterId);
   if(!character) return ui.notifications.warn("Choose the PC who is recruiting.");
 

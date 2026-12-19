@@ -26,7 +26,7 @@
 // can never drift. This macro only creates what the builder returns.
 async function generateArmour()
 {
-  const { buildArmour } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildArmour } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const [item] = await getDocumentClass("Item").createDocuments(await buildArmour());
   ui.notifications.info(`Created "${item.name}" in the Items directory.`);
   return item;

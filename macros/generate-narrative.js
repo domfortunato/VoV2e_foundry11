@@ -31,7 +31,7 @@
 
 async function generateNarrative(key)
 {
-  const { rollGeneratorHtml } = await import("/systems/vaarn/module/actor/composite-roller.js");
+  const { rollGeneratorHtml } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/composite-roller.js"));
   const generator = COMPOSITE_GENERATORS_CACHE.find(g => g.key === key);
 
   const content = `<h3>${generator.heading}</h3>${rollGeneratorHtml(generator)}`;
@@ -72,7 +72,7 @@ function openDialog()
 let COMPOSITE_GENERATORS_CACHE;
 (async () =>
 {
-  const { COMPOSITE_GENERATORS } = await import("/systems/vaarn/module/actor/composite-generator-data.js");
+  const { COMPOSITE_GENERATORS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/composite-generator-data.js"));
   COMPOSITE_GENERATORS_CACHE = COMPOSITE_GENERATORS;
   openDialog();
 })();

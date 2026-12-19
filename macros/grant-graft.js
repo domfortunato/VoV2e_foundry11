@@ -21,8 +21,8 @@
 
 async function openDialog()
 {
-  const G = await import("/systems/vaarn/module/actor/graft.js");
-  const { MUTATION_TABLE } = await import("/systems/vaarn/module/actor/mutation-data.js");
+  const G = await import(foundry.utils.getRoute("systems/vaarn/module/actor/graft.js"));
+  const { MUTATION_TABLE } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/mutation-data.js"));
 
   const hosts = game.actors.filter(a => a.type === "character" && G.hasGrafting(a));
   if(!hosts.length)

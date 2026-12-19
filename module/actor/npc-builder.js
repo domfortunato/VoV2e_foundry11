@@ -40,10 +40,10 @@ export function pickRowData(table)
 
 export async function buildNPC(ancestry)
 {
-  const { SPARK_TABLES } = await import("/systems/vaarn/module/actor/chargen-data.js");
+  const { SPARK_TABLES } = await import("./chargen-data.js");
   const { BASIC_NPC, FURTHER_DETAILS, NPC_CAREERS, FALLBACK_NAMES } =
-    await import("/systems/vaarn/module/actor/npc-generator-data.js");
-  const { COMPOSITE_GENERATORS } = await import("/systems/vaarn/module/actor/composite-generator-data.js");
+    await import("./npc-generator-data.js");
+  const { COMPOSITE_GENERATORS } = await import("./composite-generator-data.js");
 
   const resolvedAncestry = ancestry || pick(ANCESTRIES);
   const spark = SPARK_TABLES[resolvedAncestry];
@@ -108,8 +108,8 @@ export async function buildAndSpawnNPC(ancestry, knownLevel, preferAncestry, fol
   const bioHtml = buildBioHtml(npc);
 
   const { getBestiaryIndex, pickBestiaryStatblock, cloneBestiaryActorToWorld } =
-    await import("/systems/vaarn/module/actor/bestiary-spawn.js");
-  const { ANCESTRY_BESTIARY_MAP } = await import("/systems/vaarn/module/actor/npc-generator-data.js");
+    await import("./bestiary-spawn.js");
+  const { ANCESTRY_BESTIARY_MAP } = await import("./npc-generator-data.js");
 
   const index = await getBestiaryIndex();
   const picked = pickBestiaryStatblock(index, ANCESTRY_BESTIARY_MAP, npc.ancestry, knownLevel, preferAncestry);
@@ -130,7 +130,7 @@ export async function buildAndSpawnNPC(ancestry, knownLevel, preferAncestry, fol
   // The career's "Carries" as Items beside the stat block's own weapon
   // (Generated Gear and Attacks as Items, RULED 2026-10-04): armour arrives
   // unequipped as loot, so the stat block's AV stands.
-  const { gearItems } = await import("/systems/vaarn/module/actor/generated-gear.js");
+  const { gearItems } = await import("./generated-gear.js");
   const gear = await gearItems(npc.career.items);
   if(actor && gear.length) await actor.createEmbeddedDocuments("Item", gear);
 

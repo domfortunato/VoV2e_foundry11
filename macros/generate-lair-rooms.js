@@ -41,7 +41,7 @@
 
 async function generateLairRooms(depth)
 {
-  const { rollAndSpawnLairInhabitants } = await import("/systems/vaarn/module/actor/lair-rooms-roller.js");
+  const { rollAndSpawnLairInhabitants } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/lair-rooms-roller.js"));
 
   let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
   if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
@@ -52,7 +52,7 @@ async function generateLairRooms(depth)
   if(redirects.length) lines.push(`<p><i>${redirects.join(" → ")}</i></p>`);
   lines.push(`<p><b>Result:</b> ${result} <i>(final: Depth ${finalDepth})</i></p>`);
   // Vault Lair Omen (RULED 2026-10-12, Matt): the desert lair's omen for each creature that has one
-  const { lairOmenHtml } = await import("/systems/vaarn/module/vault/lair-omen.js");
+  const { lairOmenHtml } = await import(foundry.utils.getRoute("systems/vaarn/module/vault/lair-omen.js"));
   lines.push(lairOmenHtml(mentions));
 
   if(!mentions.length)

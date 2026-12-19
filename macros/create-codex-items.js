@@ -17,7 +17,7 @@
  * behind (Remaining Sources chunk 2a, 2026-10-07).
  */
 
-const { EQUATIONS } = await import("/systems/vaarn/module/actor/codex-data.js");
+const { EQUATIONS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/codex-data.js"));
 const EQUATION_NAMES = EQUATIONS.map(e => e.name);
 
 async function createCodex(equationName, description = "")

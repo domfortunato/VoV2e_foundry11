@@ -24,8 +24,8 @@
 async function openDialog()
 {
   const { POISON_COLOURS, POISON_FORMS, POISON_DELIVERY, POISON_EFFECTS, poisonName, poisonItemData }
-    = await import("/systems/vaarn/module/actor/poison-data.js");
-  const { postPoison } = await import("/systems/vaarn/module/actor/poison.js");
+    = await import(foundry.utils.getRoute("systems/vaarn/module/actor/poison-data.js"));
+  const { postPoison } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/poison.js"));
 
   const d20 = () => Math.floor(Math.random() * 20);
   const state = { colour: d20(), form: d20(), delivery: d20(), effect: d20() };

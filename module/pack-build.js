@@ -334,7 +334,8 @@ export async function readShippedMacros()
     const file = path.split("/").pop();
     // Cachebust, or the browser can serve the copy it fetched last load and
     // the pack would be "synced" to a stale file.
-    const res = await fetch(`/${path}?cb=${Date.now()}`);
+    // getRoute: under a routePrefix the data folder is served at /<prefix>/.
+    const res = await fetch(`${foundry.utils.getRoute(path)}?cb=${Date.now()}`);
     if(!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
     const command = (await res.text()).replace(/\r\n?/g, "\n").replace(/\s+$/, "");
     const header = command.match(/^\s*\*\s*Vaarn:\s*(.+?)\s*$/m);

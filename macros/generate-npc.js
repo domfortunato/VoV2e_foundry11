@@ -25,7 +25,7 @@
 
 async function generateNPC(ancestry, knownLevel, includeStatBlock, preferAncestry)
 {
-  const { buildNPC, buildBioHtml, buildAndSpawnNPC } = await import("/systems/vaarn/module/actor/npc-builder.js");
+  const { buildNPC, buildBioHtml, buildAndSpawnNPC } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/npc-builder.js"));
 
   if(!includeStatBlock)
   {

@@ -46,7 +46,7 @@
 async function generateAutarchFigment()
 {
   const { FIGMENTS, figmentEffectText } =
-    await import("/systems/vaarn/module/actor/figments.js");
+    await import(foundry.utils.getRoute("systems/vaarn/module/actor/figments.js"));
 
   if(!game.user.isGM)
   {

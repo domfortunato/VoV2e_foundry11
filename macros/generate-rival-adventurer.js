@@ -51,7 +51,7 @@
 
 async function generateRivalAdventurer(ancestryFull, level, hpMethod)
 {
-  const { createRivalAdventurer } = await import("/systems/vaarn/module/actor/rival-adventurer.js");
+  const { createRivalAdventurer } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/rival-adventurer.js"));
   const { actor, role } = await createRivalAdventurer(ancestryFull, level, hpMethod);
   ui.notifications.info(`Created "${actor.name}" (${role}) in the "Rival Adventurers" folder.`);
 }

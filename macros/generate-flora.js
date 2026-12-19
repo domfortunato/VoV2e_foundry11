@@ -20,7 +20,7 @@
 async function openDialog()
 {
   const { FLORA, floraByKey, buildFlora } =
-    await import("/systems/vaarn/module/actor/flora-data.js");
+    await import(foundry.utils.getRoute("systems/vaarn/module/actor/flora-data.js"));
 
   const options = FLORA.map(f =>
     `<option value="${f.key}">${f.plant}${f.item ? "" : " (nothing to carry)"}</option>`).join("");

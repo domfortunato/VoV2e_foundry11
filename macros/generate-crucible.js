@@ -24,8 +24,8 @@
 async function generateCrucible()
 {
   const { CRUCIBLE_QUALITIES, CRUCIBLE_SHAPES } =
-    await import("/systems/vaarn/module/actor/chargen-data.js");
-  const { d } = await import("/systems/vaarn/module/actor/chargen-app.js");
+    await import(foundry.utils.getRoute("systems/vaarn/module/actor/chargen-data.js"));
+  const { d } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/chargen-app.js"));
 
   const quality = CRUCIBLE_QUALITIES[d(20) - 1];
   const shape = CRUCIBLE_SHAPES[d(20) - 1];

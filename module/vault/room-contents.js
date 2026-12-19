@@ -96,7 +96,7 @@ export function isEmptyRoom(room)
  */
 export async function rollRoomText(room, depth, { planLairs = false } = {})
 {
-  const { pickRandomResult, pickRandomResultHtml, pickRangeResult } = await import("/systems/vaarn/module/actor/rolltable-picker.js");
+  const { pickRandomResult, pickRandomResultHtml, pickRangeResult } = await import("../actor/rolltable-picker.js");
   const f = room.follow;
   if(f.feature) room.featureHtml = await pickRandomResultHtml("Room Features");
   if(f.special)
@@ -120,7 +120,7 @@ export async function rollRoomText(room, depth, { planLairs = false } = {})
   if(f.flora) room.floraHtml = await pickRandomResultHtml("Vault Fauna and Flora");
   if(planLairs && f.lair && !room.lairPlan)
   {
-    const { planLair } = await import("/systems/vaarn/module/actor/lair-rooms-roller.js");
+    const { planLair } = await import("../actor/lair-rooms-roller.js");
     room.lairPlan = await planLair(depth);
   }
   return room;
@@ -137,14 +137,14 @@ export async function createRoomDocuments(room, depth, { label = "", folder = nu
 {
   if(room.follow.lair)
   {
-    const { rollAndSpawnLairInhabitants, spawnPlannedLair } = await import("/systems/vaarn/module/actor/lair-rooms-roller.js");
+    const { rollAndSpawnLairInhabitants, spawnPlannedLair } = await import("../actor/lair-rooms-roller.js");
     const folderId = folder ?? await generatedCreaturesFolderId();
     // A lair rolled earlier as text (a vault journal) spawns exactly what was rolled.
     room.lair = room.lairPlan ? await spawnPlannedLair(room.lairPlan, folderId) : await rollAndSpawnLairInhabitants(depth, folderId);
   }
   if(room.follow.treasure)
   {
-    const { createTreasureRoom } = await import("/systems/vaarn/module/actor/treasure-cache.js");
+    const { createTreasureRoom } = await import("../actor/treasure-cache.js");
     room.treasure = await createTreasureRoom(depth, { label, folder });
   }
   if(room.specialCreate && !room.special) room.special = await createSpecialDocuments(room.specialCreate, label, folder);

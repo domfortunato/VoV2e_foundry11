@@ -87,13 +87,13 @@ async function rollFlavor(config)
 {
   if(config.kind === "rolltable")
   {
-    const { pickRandomResultHtml } = await import("/systems/vaarn/module/actor/rolltable-picker.js");
+    const { pickRandomResultHtml } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/rolltable-picker.js"));
     const html = await pickRandomResultHtml(config.tableName);
     return { html: `<p>${html}</p>`, values: {} };
   }
 
-  const { COMPOSITE_GENERATORS } = await import("/systems/vaarn/module/actor/composite-generator-data.js");
-  const { rollSingleTable, findTable } = await import("/systems/vaarn/module/actor/composite-roller.js");
+  const { COMPOSITE_GENERATORS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/composite-generator-data.js"));
+  const { rollSingleTable, findTable } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/composite-roller.js"));
   const generator = COMPOSITE_GENERATORS.find(g => g.key === config.generatorKey);
   const table = findTable(generator, config.subheading);
   return rollSingleTable(table);
@@ -101,7 +101,7 @@ async function rollFlavor(config)
 
 async function spawnFixedOrPool(spawn, values)
 {
-  const { spawnNamedCreature } = await import("/systems/vaarn/module/actor/bestiary-spawn.js");
+  const { spawnNamedCreature } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/bestiary-spawn.js"));
 
   let folder = game.folders.find(f => f.name === "Generated Creatures" && f.type === "Actor");
   if(!folder) folder = await Folder.create({ name: "Generated Creatures", type: "Actor" });
@@ -129,7 +129,7 @@ async function generateCompanion(key)
 
   if(config.spawn.mode === "npc")
   {
-    const { buildAndSpawnNPC } = await import("/systems/vaarn/module/actor/npc-builder.js");
+    const { buildAndSpawnNPC } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/npc-builder.js"));
     const { npc, bioHtml, actor } = await buildAndSpawnNPC(null, null, false, "Generated NPCs");
     resultHtml = actor
       ? `<p><b>&rarr; ${npc.name}</b> (Actor created in "Generated NPCs")</p>`

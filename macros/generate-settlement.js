@@ -23,7 +23,7 @@
 
 async function generateSettlement()
 {
-  const { openSettlementWindow } = await import("/systems/vaarn/module/settlement/settlement-window.js");
+  const { openSettlementWindow } = await import(foundry.utils.getRoute("systems/vaarn/module/settlement/settlement-window.js"));
   return openSettlementWindow();
 }
 

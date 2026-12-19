@@ -51,7 +51,7 @@ function fieldId(category, key)
 
 async function generateFlavorItem(category, overrides)
 {
-  const { buildFlavor } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildFlavor } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const [item] = await getDocumentClass("Item").createDocuments(buildFlavor(category, overrides));
   ui.notifications.info(`Created "${item.name}" in the Items directory.`);
   return item;
@@ -60,8 +60,8 @@ async function generateFlavorItem(category, overrides)
 function openDialog()
 {
   Promise.all([
-    import("/systems/vaarn/module/actor/chargen-data.js"),
-    import("/systems/vaarn/module/item/loot-builders.js")
+    import(foundry.utils.getRoute("systems/vaarn/module/actor/chargen-data.js")),
+    import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"))
   ]).then(([data, builders]) =>
   {
     CATEGORIES = builders.FLAVOR_CATEGORIES;

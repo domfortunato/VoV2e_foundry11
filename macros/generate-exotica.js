@@ -23,7 +23,7 @@
 
 async function generateExotica()
 {
-  const { buildGeneratedExotica } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { buildGeneratedExotica } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const [item] = await getDocumentClass("Item").createDocuments(buildGeneratedExotica());
   ui.notifications.info(`Created "${item.name}" in the Items directory - open its Effects tab for suggestions.`);
   return item;

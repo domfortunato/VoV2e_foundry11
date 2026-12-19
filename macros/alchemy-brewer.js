@@ -37,10 +37,10 @@
 
 async function openDialog()
 {
-  const { ELIXIRS } = await import("/systems/vaarn/module/actor/chargen-data.js");
-  const { buildNamedElixir } = await import("/systems/vaarn/module/item/loot-builders.js");
+  const { ELIXIRS } = await import(foundry.utils.getRoute("systems/vaarn/module/actor/chargen-data.js"));
+  const { buildNamedElixir } = await import(foundry.utils.getRoute("systems/vaarn/module/item/loot-builders.js"));
   const { ANTIDOTE_DICE, ANTIDOTE_POTENCY, buildAntidote } =
-    await import("/systems/vaarn/module/item/antidote.js");
+    await import(foundry.utils.getRoute("systems/vaarn/module/item/antidote.js"));
 
   const elixirs = [...ELIXIRS].sort((a, b) => a.potency - b.potency || a.name.localeCompare(b.name));
   const elixirOptions = elixirs.map(e => `<option value="${e.name}">POT ${e.potency} — ${e.name}</option>`).join("");

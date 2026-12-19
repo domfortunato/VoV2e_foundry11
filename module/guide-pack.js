@@ -47,7 +47,8 @@ export async function readGuidePages(dir)
   {
     const file = path.split("/").pop();
     // Cachebust, or the browser can serve last load's copy (see readShippedMacros).
-    const res = await fetch(`/${path}?cb=${Date.now()}`);
+    // getRoute: under a routePrefix the data folder is served at /<prefix>/.
+    const res = await fetch(`${foundry.utils.getRoute(path)}?cb=${Date.now()}`);
     if(!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
     let content = (await res.text()).replace(/\r\n?/g, "\n").trim();
     const header = content.match(/^<!--\s*Vaarn:\s*(.+?)\s*-->\s*/);

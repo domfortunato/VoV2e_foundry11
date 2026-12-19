@@ -42,7 +42,7 @@ export async function loadRegionIcons()
   const out = {};
   await Promise.all(Object.entries(TYPE_ICON).map(async ([type, icon]) =>
   {
-    const text = await (await fetch(`/systems/vaarn/module/icons/region/${icon}.svg`)).text();
+    const text = await (await fetch(foundry.utils.getRoute(`systems/vaarn/module/icons/region/${icon}.svg`))).text();
     const d = text.match(/\sd="([^"]+)"/)?.[1];
     if(d) out[type] = new Path2D(d);
   }));

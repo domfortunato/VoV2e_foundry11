@@ -56,13 +56,13 @@ export async function rollSpecialText(name)
   const f = SPECIAL_FOLLOW_UPS[name];
   if(f?.composite)
   {
-    const { COMPOSITE_GENERATORS } = await import("/systems/vaarn/module/actor/composite-generator-data.js");
-    const { rollGeneratorHtml } = await import("/systems/vaarn/module/actor/composite-roller.js");
+    const { COMPOSITE_GENERATORS } = await import("../actor/composite-generator-data.js");
+    const { rollGeneratorHtml } = await import("../actor/composite-roller.js");
     return rollGeneratorHtml(COMPOSITE_GENERATORS.find(g => g.key === f.composite));
   }
   if(f?.table)
   {
-    const { pickRandomResultHtml } = await import("/systems/vaarn/module/actor/rolltable-picker.js");
+    const { pickRandomResultHtml } = await import("../actor/rolltable-picker.js");
     return pickRandomResultHtml(f.table);
   }
   return null;
@@ -74,10 +74,10 @@ export async function specialItemData(name)
   if(name === "Mutation") return [structuredClone(MUTAGENIC_GEL)];
   if(name === "Poison")
   {
-    const { rollPoisonItemData } = await import("/systems/vaarn/module/actor/poison-data.js");
+    const { rollPoisonItemData } = await import("../actor/poison-data.js");
     return [rollPoisonItemData()];
   }
-  const L = await import("/systems/vaarn/module/item/loot-builders.js");
+  const L = await import("../item/loot-builders.js");
   switch(name)
   {
     case "Advanced Weapon":    return L.buildWeapon("Advanced");
@@ -99,7 +99,7 @@ export async function createSpecialDocuments(name, roomLabel = "", folder = null
   const f = SPECIAL_FOLLOW_UPS[name];
   if(f?.kind === "actor")
   {
-    const { createQuantumDaemon } = await import("/systems/vaarn/module/actor/quantum-daemon.js");
+    const { createQuantumDaemon } = await import("../actor/quantum-daemon.js");
     return { actor: await createQuantumDaemon("Lesser", { folder }), names: [] };
   }
   const items = await specialItemData(name);

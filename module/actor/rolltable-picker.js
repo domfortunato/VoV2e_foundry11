@@ -17,7 +17,7 @@ function markdownishToHtml(text)
 
 async function getTable(name)
 {
-  const { ROLLTABLES } = await import("/systems/vaarn/module/actor/rolltable-data.js");
+  const { ROLLTABLES } = await import("./rolltable-data.js");
   const table = ROLLTABLES.find(t => t.name === name);
   if(!table) throw new Error(`RollTable "${name}" not found in rolltable-data.js.`);
   return table;

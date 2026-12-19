@@ -35,7 +35,7 @@
 
 async function generate(choice, code, name, shafts, scenes = false)
 {
-  const V = await import("/systems/vaarn/module/vault/vault-journal.js");
+  const V = await import(foundry.utils.getRoute("systems/vaarn/module/vault/vault-journal.js"));
   let settings;
   try { settings = V.settingsFor(choice, code); }
   catch(e) { ui.notifications.error(e.message); return; }
@@ -45,8 +45,8 @@ async function generate(choice, code, name, shafts, scenes = false)
 // Advanced options: the Vault Settings Tuner, opened on the chosen setting or pasted code.
 async function openTuner(choice, code, name, shafts)
 {
-  const V = await import("/systems/vaarn/module/vault/vault-journal.js");
-  const { openVaultTuner } = await import("/systems/vaarn/module/vault/vault-tuner.js");
+  const V = await import(foundry.utils.getRoute("systems/vaarn/module/vault/vault-journal.js"));
+  const { openVaultTuner } = await import(foundry.utils.getRoute("systems/vaarn/module/vault/vault-tuner.js"));
   let settings;
   try { settings = V.settingsFor(choice, code); }
   catch(e) { ui.notifications.error(e.message); return; }
@@ -55,7 +55,7 @@ async function openTuner(choice, code, name, shafts)
 
 async function openDialog(note = "")
 {
-  const V = await import("/systems/vaarn/module/vault/vault-journal.js");
+  const V = await import(foundry.utils.getRoute("systems/vaarn/module/vault/vault-journal.js"));
   const esc = s => Handlebars.escapeExpression(s);
   // Remembered on the GM's own user, like Generate Room Contents' journal name.
   const shafts = game.user.getFlag("vaarn", "vaultShaftObstructions") ?? false;

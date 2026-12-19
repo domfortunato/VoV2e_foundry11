@@ -28,9 +28,9 @@ export class VaarnVehicleSheet extends KnaveActorSheet
   }
 
   /** @override */
-  getData()
+  async getData()
   {
-    const data = super.getData();
+    const data = await super.getData();
     const crew = this.actor.system.crew ?? {};
     data.crew = {
       pilotLabel: crew.pilotLabel || "Pilot",

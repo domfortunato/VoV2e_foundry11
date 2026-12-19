@@ -30,6 +30,7 @@ import { perDaySizeOf } from "../effects/sentence.js";
 import { PRICE_BY_CHOICES } from "./gift-effects.js";
 import { exoticaSuggestionsFor } from "./exotica-generator-suggestions.js";
 import { giftLibraryEntry } from "./gift-library.js";
+import { formDataExtended } from "../compat.js";
 
 const SCOPE = "vaarn";
 
@@ -218,7 +219,7 @@ export class EffectBuilder extends FormApplication
   /** Read the form into this.state; a new When or Do resets what depends on it. */
   _sync(html, changed = null)
   {
-    const data = new FormDataExtended(this.form).object;
+    const data = new (formDataExtended())(this.form).object;
     const type = this.item.type;
     if (changed === "when")
     {

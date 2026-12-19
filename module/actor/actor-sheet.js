@@ -163,7 +163,7 @@ const BROKEN_GATED_CONTROLS = [".gift-use", ".effect-use", ".usable-use", ".code
  * Extend the basic ActorSheet with some very simple modifications
  * @extends {ActorSheet}
  */
-export class KnaveActorSheet extends ActorSheet
+export class KnaveActorSheet extends ActorSheetV1
 {
 
   #_hitTargets = new Set();
@@ -200,7 +200,7 @@ export class KnaveActorSheet extends ActorSheet
 
   /** @override */
 
-  getData()
+  async getData()
   {
     let sheet = super.getData();
 
@@ -390,6 +390,10 @@ export class KnaveActorSheet extends ActorSheet
     // Rest and Recovery. Character-only, and gated on the ancestry being set —
     // see rest-row.html for both reasons.
     sheet.rest = this._buildRestContext(this.actor);
+
+    // The biography as its editor shows it: links, rolls, secret blocks for owners only (compat.js enrichHTML).
+    sheet.enrichedBiography = await enrichHTML(sheet.data?.system?.biography,
+      { secrets: this.actor.isOwner, rollData: this.actor.getRollData(), relativeTo: this.actor });
 
     return sheet;
   }

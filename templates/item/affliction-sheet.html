@@ -52,7 +52,7 @@
             <p class="notes">These were removed to make room and are re-created
             when the affliction is cured. They are suspended, not lost.</p>
             {{/if}}
-            {{editor content=data.system.description target="system.description" button=true owner=owner editable=editable}}
+            {{editor enrichedDescription target="system.description" button=true editable=editable}}
         </div>
         {{!-- Effects Tab - GM Effect Builder (Effect Engine, ruled 2026-10-05) --}}
         {{> "systems/vaarn/templates/item/parts/effects-tab.html"}}

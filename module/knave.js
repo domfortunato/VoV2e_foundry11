@@ -126,6 +126,7 @@ import { elixirDrinkOf } from "./item/consumable-effects.js";
 import { metalDefault, METAL_ARMOUR_IMPLANTS, METAL_ARMOUR_NOTE } from "./item/metal.js";
 // Creature attack flags from their sentences (Effect Engine: Creatures chunk 2a).
 import { creatureAttackOf, creatureFlagsOf, roundWordingOf } from "./item/creature-effects.js";
+import { asJQuery, evaluateRoll, onRenderChatMessage, ActorSheetV1, ItemSheetV1, actorsCollection, itemsCollection, loadTemplates, rollVisibility } from "./compat.js";
 
 // A mutation's use control is its use sentence since Mutations and Ancestry
 // Rules chunk 4 (2026-10-06) - effects/item-readers.js hasBodyUse; the
@@ -1709,12 +1710,14 @@ Hooks.once('init', async function() {
   registerSynthMindButtons();
 
   // Register sheet application classes
-  Actors.unregisterSheet("core", ActorSheet);
+  // Namespaced from v13; the globals are deprecated aliases (compat.js).
+  const Actors = actorsCollection(), Items = itemsCollection();
+  Actors.unregisterSheet("core", ActorSheetV1);
   Actors.registerSheet("vaarn", KnaveActorSheet, { types: ["character"], makeDefault: true });
   Actors.registerSheet("vaarn", KnaveNpcSheet, { types: ["npc"], makeDefault: true });
   Actors.registerSheet("vaarn", VaarnContainerSheet, { types: ["container"], makeDefault: true });
   Actors.registerSheet("vaarn", VaarnVehicleSheet, { types: ["vehicle"], makeDefault: true });
-  Items.unregisterSheet("core", ItemSheet);
+  Items.unregisterSheet("core", ItemSheetV1);
   Items.registerSheet("vaarn", KnaveItemSheet, { makeDefault: true });
 
   // Handlebars partials. The Toxin Die row is the first block both actor
@@ -1730,6 +1733,17 @@ Hooks.once('init', async function() {
     "systems/vaarn/templates/item/parts/usage-die.html",
     "systems/vaarn/templates/item/parts/broken.html",
   ]);
+
+  // {{#select value}}<option ...>{{/select}} marks the option whose value
+  // matches as selected. Core registered this block helper up to v13 and
+  // dropped it in v14, where a template using it fails with "Missing helper:
+  // select" (the usage-die part, ranged weapon and spell sheets). Core's own
+  // implementation, registered only where core no longer provides it.
+  if(!Handlebars.helpers.select) Handlebars.registerHelper('select', function(selected, options) {
+    const escaped = RegExp.escape(Handlebars.escapeExpression(selected));
+    const rgx = new RegExp(` value=["']${escaped}["']`);
+    return options.fn(this).replace(rgx, "$& selected");
+  });
 
   // If you need to add Handlebars helpers, here are a few useful examples:
   Handlebars.registerHelper('concat', function() {

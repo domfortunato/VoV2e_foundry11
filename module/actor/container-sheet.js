@@ -33,7 +33,7 @@ import { ActorSheetV1 } from "../compat.js";
  * longer exists". Take works the same on both; a cache is simply hidden
  * until the GM shares it with Configure Ownership.
  */
-export class VaarnContainerSheet extends ActorSheet
+export class VaarnContainerSheet extends ActorSheetV1
 {
   /** @override */
   static get defaultOptions()

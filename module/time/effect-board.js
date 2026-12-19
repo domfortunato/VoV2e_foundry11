@@ -415,6 +415,26 @@ export async function setEntries(actor, entries)
 }
 
 /**
+ * One read-modify-write of an actor's board at a time, for addEntry,
+ * removeEntry and updateEntry. The window above IS reachable from one
+ * client: doDamage ends Regeneration Serum on flame damage without waiting
+ * (actor-sheet.js _endEffectsOnDamage) and, in the same pass, sets a
+ * Flammable target Burning. Both read the old list, so the second write put
+ * the ended serum back (or lost Burning). The read happens inside the queue,
+ * after the previous write has landed.
+ */
+const boardQueues = new Map();
+function queued(actor, fn)
+{
+  const key = actor.uuid;
+  const run = (boardQueues.get(key) ?? Promise.resolve()).then(fn);
+  const tail = run.catch(() => {});
+  boardQueues.set(key, tail);
+  tail.then(() => { if (boardQueues.get(key) === tail) boardQueues.delete(key); });
+  return run;
+}
+
+/**
  * The turn count a new entry starts with, or null. Only a real round count
  * (a finite expiresAtRound and an amount), only while a combat is running, and
  * only for a holder in that combat's tracker: a creature never added (a fresh
@@ -548,7 +568,7 @@ export async function addEntry(actor, data)
     // for the escalating reason above.
     endsBy: data.endsBy ?? null
   };
-  await setEntries(actor, [...entriesOf(actor), entry]);
+  await queued(actor, () => setEntries(actor, [...entriesOf(actor), entry]));
   return entry;
 }
 
@@ -654,10 +674,17 @@ export async function removeActorAndTokens(actor)
 /** Remove one entry by id, undoing whatever its activation did. */
 export async function removeEntry(actor, id)
 {
-  const entries = entriesOf(actor);
-  const entry = entries.find(e => e.id === id);
+  const entry = await queued(actor, async () =>
+  {
+    const entries = entriesOf(actor);
+    const found = entries.find(e => e.id === id);
+    if (found) await setEntries(actor, entries.filter(e => e.id !== id));
+    return found ?? null;
+  });
   if (!entry) return null;
-  await setEntries(actor, entries.filter(e => e.id !== id));
+  // Outside the queue, as before: the undo writes other documents (HP, Items,
+  // flags), and holding the board through it would only delay the next write.
+  // A future undo step that awaited a board helper would also wait on itself.
   await undoEntryEffects(actor, entry);
   return entry;
 }
@@ -665,10 +692,13 @@ export async function removeEntry(actor, id)
 /** Patch one entry in place. */
 export async function updateEntry(actor, id, patch)
 {
-  const entries = entriesOf(actor);
-  if (!entries.some(e => e.id === id)) return null;
-  await setEntries(actor, entries.map(e => e.id === id ? { ...e, ...patch } : e));
-  return true;
+  return queued(actor, async () =>
+  {
+    const entries = entriesOf(actor);
+    if (!entries.some(e => e.id === id)) return null;
+    await setEntries(actor, entries.map(e => e.id === id ? { ...e, ...patch } : e));
+    return true;
+  });
 }
 
 /**

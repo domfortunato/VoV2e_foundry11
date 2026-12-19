@@ -180,7 +180,7 @@ export async function corrodeItem(message, itemId)
 
 export function registerCorrosionCardButtons()
 {
-  Hooks.on("renderChatMessage", async (message, html) =>
+  onRenderChatMessage(async (message, html) =>
   {
     const spec = message.getFlag(SCOPE, CORROSION_CARD_FLAG);
     if (!spec) return;

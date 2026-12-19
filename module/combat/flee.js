@@ -169,6 +169,7 @@ export async function removeFromCombat(actor)
 
 import { dropItem } from "../actor/dropped-container.js";
 import { publicNameOf, viewerNameOf } from "../item/identification.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 const FLEE_FLAG = "flee";          // { actorUuid, rolled } on a failure card
@@ -344,7 +345,7 @@ export function registerFleeCardButtons()
     if(actor) removeFromCombat(actor).catch(err => console.warn("vaarn | could not remove the fleeing combatant", err));
   });
 
-  Hooks.on('renderChatMessage', (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const button = html.find('.vaarn-flee-drop');
     if(!button.length) return;

@@ -12,6 +12,7 @@
  */
 
 import { isVaarnTable } from "./roll-card-visibility.js";
+import { onRenderChatMessage } from "../compat.js";
 
 /**
  * A text's pieces: [{ text } | { bold } | { br: true }]. A "**...**" pair is bold; a line break (Markdown's
@@ -71,7 +72,7 @@ function renderMarkup(root)
 
 export function registerRollTableCardMarkup()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!isVaarnTable(tableNameOf(message.getFlag("core", "RollTable")))) return;
     html.find(".result-text, .table-results .description").each((_, el) => renderMarkup(el));

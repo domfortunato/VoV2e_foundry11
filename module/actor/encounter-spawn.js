@@ -17,6 +17,7 @@ import { STEEDS } from "./steeds-data.js";
 import { VEHICLES } from "./vehicles-data.js";
 import { creatureOf } from "../region/region-data.js";
 import { bestiaryNameOf } from "../region/region-names.js";
+import { onRenderChatMessage } from "../compat.js";
 
 export const PACKS = { bestiary: "vaarn.bestiary", pets: "vaarn.pets", steeds: "vaarn.steeds", vehicles: "vaarn.vehicles" };
 
@@ -237,7 +238,7 @@ function tableName(id)
 export function registerEncounterTableSpawn()
 {
   // a generator marker on any card line (generatorMarker) becomes its result's button
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) return;
     html.find(".vaarn-result-generator").each((_, span) =>
@@ -246,7 +247,7 @@ export function registerEncounterTableSpawn()
       if(b) $(span).replaceWith(b);
     });
   });
-  Hooks.on("renderChatMessage", async (message, html) =>
+  onRenderChatMessage(async (message, html) =>
   {
     if(!game.user.isGM) return;
     const { BOOK_ENCOUNTER_TABLES } = await import("./encounter-activity.js");

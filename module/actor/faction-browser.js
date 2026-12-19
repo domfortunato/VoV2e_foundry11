@@ -215,15 +215,12 @@ export function registerFactionBrowserControls()
   Hooks.on("getSceneControlButtons", controls =>
   {
     if (!game.user.isGM) return;
-    const tokens = controls.find(c => c.name === "token");
-    if (!tokens) return;
-    tokens.tools.push({
+    // The controls changed shape in v13: compat.js addTokenTool.
+    addTokenTool(controls, {
       name: "vaarn-factions",
       title: "Factions of Vaarn",
       icon: "fas fa-flag",
-      button: true,
-      visible: true,
-      onClick: () => new VaarnFactionBrowser().render(true)
-    });
+      visible: true
+    }, () => new VaarnFactionBrowser().render(true));
   });
 }

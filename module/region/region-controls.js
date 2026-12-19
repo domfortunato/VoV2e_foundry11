@@ -38,6 +38,7 @@ import { rollColumns, detailsHtml } from "./region-details.js";
 import { spawnsOf } from "./region-journal.js";
 import { followUpBox } from "./follow-up.js";
 import { settlementBuildBox } from "../settlement/settlement-controls.js";
+import { onJournalPageView, onRenderChatMessage } from "../compat.js";
 
 // Redraw a page where the GM sees it: inside its open journal, or its own sheet.
 const rerender = page => page.parent?.sheet?.rendered ? page.parent.sheet.render(false) : page.sheet?.render(false);
@@ -346,9 +347,9 @@ function routeEyes(page, html)
 
 export function registerRegionControls()
 {
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if(!game.user.isGM || sheet.isEditable) return;
     const page = sheet.document;
     if(!page.parent?.getFlag("vaarn", "region") && !page.parent?.getFlag("vaarn", "settlement")) return;
     routeEyes(page, html);
@@ -362,7 +363,7 @@ export function registerRegionControls()
   });
   // A section's RollTable rolled straight from Foundry's own table window (Matt, 2026-10-04: some GMs roll tables
   // directly and would be frustrated without it): a creature result's card gets Spawn one, GM only, as page rolls do.
-  Hooks.on("renderChatMessage", async (message, html) =>
+  onRenderChatMessage(async (message, html) =>
   {
     if(!game.user.isGM) return;
     const table = game.tables.get(message.getFlag("core", "RollTable"));

@@ -450,9 +450,12 @@ Hooks.on('createItem', (item, options, userId) =>
 // character can be one (Matt, 2026-09-28, fresh-world walk-through).
 Hooks.on('renderUserConfig', (app, html) =>
 {
-  html.find("[data-actor-id]").each((i, el) =>
+  // Up to v12 each actor is a [data-actor-id] row; from v13 the window is an
+  // ApplicationV2 with a <select name="character"> of options.
+  asJQuery(html).find("[data-actor-id], select[name='character'] option").each((i, el) =>
   {
-    if(game.actors.get(el.dataset.actorId)?.type !== "character") el.remove();
+    const id = el.dataset.actorId ?? el.value;
+    if(id && game.actors.get(id)?.type !== "character") el.remove();
   });
 });
 
@@ -460,7 +463,7 @@ Hooks.on('renderUserConfig', (app, html) =>
 // applying the result is the GM's call, which is the whole premise of the row.
 // The roll inherits the visibility of the card it came from, per Matt's ruling,
 // so a GM-whispered reminder cannot leak its damage roll into public chat.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-round-roll').click(async ev =>
   {
@@ -844,7 +847,7 @@ async function updateRecurrenceIndex(actor, entryId, field, index)
 // button rather than an automatic effect. (Written before the socket relay,
 // combat/gm-relay.js, existed; the card stays because restoring is the
 // Referee's call, not because a player's write could not land.)
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-drain-restore').click(async ev =>
   {
@@ -881,7 +884,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // 2026-09-18: the Ancient Grenades' "50% chance to not detonate"). Rolls d100
 // and says which way it went; the card from _createFailChanceCard carries the
 // percentage, so the next weapon with a different chance needs no new code.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-fail-chance').click(async ev =>
   {
@@ -899,7 +902,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // Character Split/Clone (2026-09-18): the Bifurcating Brew's expiry card.
 // Guarded on the state like the drain button above - removeHalf finds no
 // Actor on a second click and says so.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-remove-half').click(async ev =>
   {
@@ -917,7 +920,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // GUARDED ON THE ACTOR, NOT THE MESSAGE: the expiry card is written by
 // whoever advanced the clock, so a player cannot flag it, but they can flag
 // their own character. One save per ended entry.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-end-grant').click(async ev =>
   {
@@ -945,7 +948,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // button, and never automatic: "Fire or blast attacks prevent this" is the
 // Referee's to remember, and the button is the reminder. Rolls the count,
 // clones the creature from the Bestiary beside the mother, links the card.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   // A SPLIT the Referee accepts - the Fractalisk, the Glittersludge (Actor
   // Spawning wiring, 2026-09-25). One split per card: the button is spent.
@@ -996,7 +999,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // applied by the one person allowed to. setOverride refuses a non-GM on its
 // own; the warning here just says so instead of doing nothing. Top-level
 // registration, per the .vaarn-watchdog-kill note below.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find(`.${WINDSONG_BUTTON}`).click(async ev =>
   {
@@ -1032,7 +1035,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // chat render and one click fired 133 handlers. Nothing errored - the guard
 // below turned all 133 into warnings, which is the only reason it was
 // visible at all. Count the closing braces when adding a hook beside another.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-watchdog-kill').click(async ev =>
   {
@@ -1057,7 +1060,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // protectee's place, and the kill is the attacker's - and one that lets the
 // blow land, re-run from the attack as it arrived. GM-only; a card resolves
 // once. Top-level, per the registration note above.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   const held = message.flags?.vaarn?.[HELD_BLOW_FLAG];
   if(!held) return;
@@ -1109,7 +1112,7 @@ Hooks.on('renderChatMessage', (message, html) =>
   });
 });
 
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-recur-apply').click(async ev =>
   {
@@ -1358,7 +1361,7 @@ Hooks.on('renderChatMessage', (message, html) =>
   });
 });
 
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   // Bound to the Host - the Usurper Arm, RULED 2026-09-24 (Matt). The miss
   // card is whispered; the button rolls the attacking weapon's damage and
@@ -1424,6 +1427,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 // class comment for the follow-up this leaves open.
 Hooks.on('renderActorDirectory', (app, html) =>
 {
+  html = asJQuery(html);        // an HTMLElement from v13
   // renderActorDirectory fires on every sidebar re-render (e.g. any time an
   // actor is created/deleted, not just on first open) — without this guard
   // the button would be appended again each time and pile up duplicates.
@@ -2437,7 +2441,7 @@ Hooks.once('init', async function() {
 // save card per TARGETED token - whoever the Referee judges the ejected
 // creature and debris reach - and each card deals the damage to a saver who
 // fails. GM-only, and once per round card, the Brood's guard.
-Hooks.on('renderChatMessage', (message, html) =>
+onRenderChatMessage((message, html) =>
 {
   html.find('.vaarn-round-save').click(async ev =>
   {

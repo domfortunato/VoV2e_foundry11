@@ -170,7 +170,7 @@ export async function applyHeal(target, amount, label)
 
 export function registerHealingFieldButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const request = message.getFlag(SCOPE, REQUEST_FLAG);
     if (!request) return;

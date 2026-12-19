@@ -18,6 +18,7 @@
  */
 import { isMetalItem, wearsMetalArmour } from "../item/metal.js";
 import { armourSlotOf } from "../effects/item-stats.js";
+import { onRenderChatMessage } from "../compat.js";
 
 /** Metal an actor carries that a magnet could move: not innate, not installed. */
 export function metalCarried(actor)
@@ -144,7 +145,7 @@ export async function onSynthMind(source)
 /** Called from knave.js: the button on any card, whoever posted it. */
 export function registerSynthMindButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     html.find(".vaarn-synth-mind").on("click", ev =>
     {

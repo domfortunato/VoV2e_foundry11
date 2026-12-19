@@ -33,6 +33,7 @@
 
 import { pageSegments } from "./follow-up-data.js";
 import { TYPE_ICON, markerRadius } from "./region-paint.js";
+import { onJournalPageView } from "../compat.js";
 
 const rerender = page => page.parent?.sheet?.rendered ? page.parent.sheet.render(false) : page.sheet?.render(false);
 
@@ -356,9 +357,9 @@ function placeEyes(page, html)
 
 export function registerRegionReveal()
 {
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if(!game.user.isGM || sheet.isEditable) return;
     const page = sheet.document;
     if(!page.parent?.getFlag("vaarn", "region")) return;
     placeEyes(page, html);

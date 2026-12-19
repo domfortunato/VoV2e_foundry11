@@ -35,6 +35,7 @@ import { effectiveGambits } from "../actor/gambit-config.js";
 import { postSaveCard, declaredApplySpec, armourLine } from "./compelled-save.js";
 import { applyEffectToActor } from "./apply-to-target.js";
 import { degradeArmour } from "../item/attack-properties.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const GAMBIT_CARD_FLAG = "gambitCard";
@@ -173,7 +174,7 @@ export async function pickGambit(message, rowIndex, forgo, targetIndex = 0)
 
 export function registerGambitCardButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, GAMBIT_CARD_FLAG);
     if (!spec) return;

@@ -15,6 +15,8 @@
  * replaced since) says so. offerHtml and omenFrom* are pure, for the test; the rest is Foundry's.
  */
 
+import { onRenderChatMessage, resultText } from "../compat.js";
+
 export const OMEN_SETTING = "pendingOmen";
 export const OMEN_HOOK = "vaarnPendingOmen";
 
@@ -120,7 +122,7 @@ export function registerPendingOmen()
   game.settings.register("vaarn", OMEN_SETTING, { scope: "world", config: false, type: Object, default: null,
     onChange: () => Hooks.callAll(OMEN_HOOK) });
   // an offer's buttons, GM only, on any card that carries one; a stale offer says so
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) return;
     html.find(".vaarn-omen-offer").each((_, p) =>

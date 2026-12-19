@@ -53,6 +53,7 @@ import { startActivity } from "../time/activity.js";
 import { woundItemsNamed } from "../time/recurrence.js";
 import { forgetWoundItems } from "./named-wound.js";
 import { statOf } from "../effects/item-stats.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const CARD_FLAG = "affliction";
@@ -325,7 +326,7 @@ export async function cureAndReport(actor, key)
 
 export function registerAfflictionCardButtons()
 {
-  Hooks.on("renderChatMessage", async (message, html) =>
+  onRenderChatMessage(async (message, html) =>
   {
     const spec = message.getFlag(SCOPE, CARD_FLAG);
     if(!spec) return;

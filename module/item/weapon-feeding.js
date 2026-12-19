@@ -17,6 +17,7 @@
 import { restFeedOf } from "./weapon-tags.js";
 import { upgradeDie } from "./usage-die.js";
 import { usageDieOf } from "../effects/item-stats.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const FEED_FLAG = "weaponFeed";
@@ -86,7 +87,7 @@ export async function feedFromCard(message)
 /** Called from knave.js at init. */
 export function registerWeaponFeeding()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, FEED_FLAG);
     if (!spec) return;

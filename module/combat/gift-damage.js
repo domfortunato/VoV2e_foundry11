@@ -33,6 +33,7 @@
 // still applies once.
 import { applyHeal } from "../actor/healing-field.js";
 import { reboundsAttack } from "../item/attack-properties.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const GIFT_CARD_FLAG = "giftApply";
@@ -126,7 +127,7 @@ export async function applyGiftCard(message, mode)
 
 export function registerGiftApplyButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, GIFT_CARD_FLAG);
     if (!spec) return;

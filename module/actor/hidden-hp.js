@@ -25,6 +25,7 @@
  */
 
 import { concealsHp } from "../effects/body.js";
+import { asJQuery, onRenderChatMessage } from "../compat.js";
 
 export const ANALGESIA = "Analgesia";
 const GM_HP_CLASS = "vaarn-gm-hp";
@@ -81,7 +82,7 @@ export function registerHiddenHPToken()
 
 export function registerHiddenHP()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) html.find(`.${GM_HP_CLASS}`).remove();
   });
@@ -91,7 +92,7 @@ export function registerHiddenHP()
     const token = hud.object;
     if(!hpHiddenHere(token?.actor)) return;
     for(const bar of ["bar1", "bar2"])
-      if(isHealthBar(token, bar)) html.find(`.attribute.${bar}`).remove();
+      if(isHealthBar(token, bar)) asJQuery(html).find(`.attribute.${bar}`).remove();   // an HTMLElement from v13
   });
 
   // Gaining or losing the mutation changes the bar without touching HP, so

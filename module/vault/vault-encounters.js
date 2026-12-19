@@ -153,7 +153,7 @@ export async function vaultExtra(envKey, kind)
 /** The chat hook: a GM-only "Spawn one" button for each spawn marker on a card. */
 export function registerVaultEncounterCards()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) return;
     html.find(".vaarn-vault-spawn").each((_, span) =>

@@ -143,7 +143,7 @@ const carousedOn = message => message.getFlag("vaarn", "caroused") ?? {};
 
 export function registerSettlementClock()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const box = html.find(".vaarn-carouse-offer");
     if(!box.length || !message.getFlag("vaarn", "carouseOffer")) return;

@@ -55,6 +55,7 @@ import { addEntry, expiryFor, SCOPE, entriesOf } from "../time/effect-board.js";
 import { conditionByKey } from "../actor/condition-data.js";
 import { isIntrinsic } from "../item/intrinsic.js";
 import { sparedBreathing } from "../item/attack-properties.js";
+import { onRenderChatMessage } from "../compat.js";
 
 /** Flag key on the ChatMessage recording that this card has been spent. */
 const APPLIED_FLAG = "targetApplied";
@@ -428,7 +429,7 @@ export async function onApplyClick(message, button)
  */
 export function registerApplyCardButtons()
 {
-  Hooks.on('renderChatMessage', (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const button = html.find('.vaarn-apply-effect');
     if (!button.length) return;

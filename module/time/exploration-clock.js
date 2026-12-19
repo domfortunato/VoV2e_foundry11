@@ -899,15 +899,12 @@ export function registerClockControls()
   Hooks.on("getSceneControlButtons", controls =>
   {
     if (!game.user.isGM) return;
-    const tokens = controls.find(c => c.name === "token");
-    if (!tokens) return;
-    tokens.tools.push({
+    // The controls changed shape in v13: compat.js addTokenTool.
+    addTokenTool(controls, {
       name: "vaarn-clock",
       title: "Exploration Clock",
       icon: "fas fa-hourglass-half",
-      button: true,
-      visible: true,
-      onClick: () => new VaarnExplorationClock().render(true)
-    });
+      visible: true
+    }, () => new VaarnExplorationClock().render(true));
   });
 }

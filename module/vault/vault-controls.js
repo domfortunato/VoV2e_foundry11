@@ -89,7 +89,13 @@ export async function rollPending(page, what, { restoreView = true } = {})
     if(pageOpen) await page.sheet.close({ submit: false });
     await page.update({ "text.content": text, [`flags.vaarn.vaultRoom.${what}`]: "done" });
     if(restoreView && journalOpen) page.parent.sheet.render(true, { pageId: page.id });
-    else if(restoreView && pageOpen) page.sheet.render(true, { editable: false });
+    else if(restoreView && pageOpen)
+    {
+      // From v13 a page's own sheet (ApplicationV2) is always its edit sheet, and
+      // a page is only viewed inside its journal: put the edit sheet back as it was.
+      if("isView" in page.sheet) page.sheet.render(true);
+      else page.sheet.render(true, { editable: false });
+    }
     return what === "lair" ? `the lair in ${page.name}: ${room.lair.result}`
          : what === "treasure" ? `${page.name}: ${room.treasure.actor.name}`
          : `${SPECIAL_FOLLOW_UPS[f.specialName]?.label ?? f.specialName} in ${page.name}: ${room.special.actor.name}`;
@@ -180,9 +186,9 @@ function buttonsFor(page)
 
 export function registerVaultControls()
 {
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if(!game.user.isGM || sheet.isEditable) return;
     const content = html.filter(".journal-page-content").add(html.find(".journal-page-content"));
     const target = content.length ? content : html.last();
     const box = buttonsFor(sheet.document);

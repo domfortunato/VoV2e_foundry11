@@ -21,6 +21,7 @@
 
 import { withUnlocked } from "./pack-build.js";
 import { stableId } from "./stable-id.js";
+import { filePicker, asJQuery } from "./compat.js";
 
 const GUIDES = [
   { pack: "vaarn.guide-players", dir: "systems/vaarn/guide/players", name: "Player's Guide" },
@@ -159,14 +160,21 @@ export function registerGuidePacks()
   // "chapter N" references run 1-18 across both guides, by file prefix. A
   // guide page shows its file's number instead - imported copies too, since
   // the source flag travels with the page. Other journals are untouched.
-  Hooks.on("renderJournalSheet", (app, html) =>
+  // Up to v12 the sheet is JournalSheet, its list .pages-list and the number
+  // .page-number ("3."); from v13 it is JournalEntrySheet (ApplicationV2), the
+  // list nav.toc and the number .page-index ("3").
+  const chapterNumbers = (app, html) =>
   {
-    html.find(".pages-list li[data-page-id]").each((i, li) =>
+    asJQuery(html).find(".pages-list li[data-page-id], nav.toc li[data-page-id]").each((i, li) =>
     {
       const file = app.document?.pages?.get(li.dataset.pageId)?.getFlag("vaarn", "sourceFile");
       const n = /^(\d+)-/.exec(file ?? "")?.[1];
       const span = li.querySelector(".page-number");
       if(n && span) span.textContent = `${Number(n)}.`;
+      const index = li.querySelector(".page-index");
+      if(n && index) index.textContent = `${Number(n)}`;
     });
-  });
+  };
+  Hooks.on("renderJournalSheet", chapterNumbers);
+  Hooks.on("renderJournalEntrySheet", chapterNumbers);
 }

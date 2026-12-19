@@ -135,7 +135,7 @@ export async function applyEquationCard(message)
 
 export function registerEquationDamageButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const card = message.getFlag(SCOPE, EQUATION_CARD_FLAG);
     if (!card) return;

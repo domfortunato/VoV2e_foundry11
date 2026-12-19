@@ -616,12 +616,12 @@ export function registerTrapCardButtons()
 {
   // The clock's tick card: bound for everyone, refused for players in
   // claimTick, as the round card's buttons refuse.
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     html.find(".vaarn-trap-turn").click(ev => onTrapTurn(ev.currentTarget));
     html.find(".vaarn-trap-vortex-draw").click(ev => onTrapVortexDraw(ev.currentTarget));
   });
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if (!game.user.isGM) return;
     const box = trapBox(message, message.content);
@@ -634,9 +634,9 @@ export function registerTrapCardButtons()
   // while VIEWED - Foundry reports a page open for editing as editable - and
   // only for the GM. Foundry 11 hands this hook the page's top-level nodes
   // (its header and its content section) rather than one wrapper.
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if (!game.user.isGM || sheet.isEditable) return;
     const page = sheet.document;
     const box = trapBox(page, page?.text?.content);
     if (!box) return;

@@ -115,9 +115,9 @@ export function registerSettlementEncounters()
     scope: "world", config: false, type: Object, default: {},
     onChange: () => Hooks.callAll(PARTY_SETTLEMENT_HOOK)
   });
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if(!game.user.isGM || sheet.isEditable) return;
     const page = sheet.document, journal = page.parent;
     if(!journal || journal.getFlag("vaarn", "settlement")?.pages?.overview !== page.id) return;
     const content = html.filter(".journal-page-content").add(html.find(".journal-page-content"));

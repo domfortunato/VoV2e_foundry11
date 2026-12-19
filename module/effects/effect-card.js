@@ -24,6 +24,7 @@
 import { dealDamage } from "./deal.js";
 import { applyHeal } from "../actor/healing-field.js";
 import { dealDeath } from "../combat/compelled-save.js";
+import { onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const EFFECT_CARD_FLAG = "effectCard";
@@ -279,7 +280,7 @@ function pickOne(title, choices)
 
 export function registerEffectCardButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, EFFECT_CARD_FLAG);
     if (!spec) return;

@@ -80,7 +80,7 @@ async function makeForCard(r)
 
 export function registerCardFollowUps()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) return;
     const source = cardSource(message);

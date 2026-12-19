@@ -1195,6 +1195,7 @@ export function registerAmbushControls()
 {
   Hooks.on("renderCombatTracker", (app, html) =>
   {
+    html = asJQuery(html);        // an HTMLElement from v13
     if (!game.user.isGM) return;
     if (!game.combat) return;
     if (html.find(".vaarn-ambush-open").length) return;
@@ -1221,7 +1222,7 @@ export function registerAmbushControls()
  */
 export function registerAmbushCardButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, AMBUSH_FLAG);
     if (!spec) return;

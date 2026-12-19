@@ -994,15 +994,12 @@ export function registerBoardControls()
 {
   Hooks.on("getSceneControlButtons", controls =>
   {
-    const tokens = controls.find(c => c.name === "token");
-    if (!tokens) return;
-    tokens.tools.push({
+    // The controls changed shape in v13: compat.js addTokenTool.
+    addTokenTool(controls, {
       name: "vaarn-effect-board",
       title: "Active Effects",
       icon: "fas fa-list-check",
-      button: true,
-      visible: true,
-      onClick: () => new VaarnEffectBoard().render(true)
-    });
+      visible: true
+    }, () => new VaarnEffectBoard().render(true));
   });
 }

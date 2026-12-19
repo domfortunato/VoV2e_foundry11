@@ -11,6 +11,8 @@
  * Make an NPC here and the follow-up buttons are region-controls.js's, which shows them on settlement pages too.
  */
 
+import { onJournalPageView } from "../compat.js";
+
 const rerender = page => page.parent?.sheet?.rendered ? page.parent.sheet.render(false) : page.sheet?.render(false);
 
 /** A settlement journal's Scene, or null when it has none (yet) or it was deleted. */
@@ -144,9 +146,9 @@ export function settlementBuildBox(page)
 
 export function registerSettlementControls()
 {
-  Hooks.on("renderJournalPageSheet", (sheet, html) =>
+  // GM, view mode, v11-v14: compat.js onJournalPageView.
+  onJournalPageView((sheet, html) =>
   {
-    if(!game.user.isGM || sheet.isEditable) return;
     const page = sheet.document;
     if(!page.parent?.getFlag("vaarn", "settlement")) return;
     placeEyes(page, html);

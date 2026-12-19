@@ -15,6 +15,8 @@
  * battleMarker is pure, for the test.
  */
 
+import { onRenderChatMessage } from "../compat.js";
+
 export const SETTLEMENT_LANDSCAPE = "Abandoned City";
 export const BUTTON_LABEL = "Make a battle scene";
 const attr = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -41,7 +43,7 @@ export function battleButton(landscape, from = "")
 /** Markers on a card become buttons, and a settlement's drawn encounter card (flag battleScene) gets one. GM only. */
 export function registerBattleSceneButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     if(!game.user.isGM) return;
     html.find(".vaarn-battle-marker").each((_, span) => $(span).replaceWith(battleButton(span.dataset.landscape, span.dataset.from)));

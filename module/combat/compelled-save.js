@@ -872,7 +872,7 @@ function toxOutcome(name, held, incoming, next, passed)
 
 export function registerCompelledSaveCardButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, CARD_FLAG);
     if (!spec) return;

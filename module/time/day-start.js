@@ -337,7 +337,7 @@ export async function startDay({ envKey, formula } = {})
 
 export function registerDayStartCardButtons()
 {
-  Hooks.on("renderChatMessage", (message, html) =>
+  onRenderChatMessage((message, html) =>
   {
     const spec = message.getFlag(SCOPE, VIGIL_FLAG);
     if (!spec) return;

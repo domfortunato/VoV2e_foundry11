@@ -38,6 +38,11 @@ included under its own licence and is not covered by it:
   https://creativecommons.org/licenses/by/4.0/
   Vaults of Vaarn illustrations are copyright Leo Hunt and are not included.
 
+- Music in audio/music/ (the Vaarn Music compendium): Confined Space,
+  Fighting Ideas and Red Prophet by Raudhetta. Licensed under Creative
+  Commons Attribution 4.0 International:
+  https://creativecommons.org/licenses/by/4.0/
+
 - Icons in module/icons/ from game-icons.net. Licensed under Creative
   Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
   This includes the location images in the Vaarn Region Map Legend, which

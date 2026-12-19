@@ -1,6 +1,13 @@
 d20.svg - https://game-icons.net/1x1/delapouite/dice-twenty-faces-twenty.html
 crossed-sabres.svg - https://game-icons.net/1x1/lorc/crossed-sabres.html
-Armor - https://game-icons.net/tags/armor.html
+
+Armor
+    Barbute - https://game-icons.net/1x1/lorc/barbute.html
+    Breastplate - https://game-icons.net/1x1/lorc/breastplate.html
+    Chain Mail - https://game-icons.net/1x1/willdabeast/chain-mail.html
+    Leather Armor - https://game-icons.net/1x1/delapouite/leather-armor.html
+    Scale Mail - https://game-icons.net/1x1/lorc/scale-mail.html
+    Shoulder Armor - https://game-icons.net/1x1/delapouite/shoulder-armor.html
 
 Clothing
     Fur - https://game-icons.net/1x1/delapouite/fur-shirt.html
@@ -40,7 +47,7 @@ Weapons
     Battle Axe - https://game-icons.net/1x1/lorc/battle-axe.html
     Bow - https://game-icons.net/1x1/lorc/high-shot.html
     Crossbow - https://game-icons.net/1x1/carl-olsen/crossbow.html
-    Dagger - https://game-icons.net/1x1/lorc/high-shot.html
+    Dagger - https://game-icons.net/1x1/lorc/plain-dagger.html
     Flail - https://game-icons.net/1x1/delapouite/flail.html
     Halberd - https://game-icons.net/1x1/delapouite/sharp-halberd.html
     Long Sword - https://game-icons.net/1x1/delapouite/two-handed-sword.html
@@ -56,7 +63,7 @@ Items
     Black Grease - https://game-icons.net/1x1/lorc/round-bottom-flask.html
     Block and Tackle - https://game-icons.net/1x1/delapouite/pulley-hook.html
     Bucket - https://game-icons.net/1x1/delapouite/empty-wood-bucket-handle.html
-    Book Blank  - https://game-icons.net/1x1/delapouite/empty-wood-bucket-handle.html
+    Book Blank - https://game-icons.net/1x1/willdabeast/white-book.html
     Book Reading - https://game-icons.net/1x1/lorc/bookmark.html
     Bottle/Vial - https://game-icons.net/1x1/lorc/square-bottle.html
     Caltrops - https://game-icons.net/1x1/delapouite/caltrops.html
@@ -74,7 +81,7 @@ Items
     Hammer - https://game-icons.net/1x1/lorc/claw-hammer.html
     Holy Water - https://game-icons.net/1x1/delapouite/holy-water.html
     Hour Glass - https://game-icons.net/1x1/lorc/hourglass.html
-    Horn - https://game-icons.net/1x1/delapouite/trumpet-flag.html
+    Horn - https://game-icons.net/1x1/delapouite/trumpet-flag.html (trumpet-flag.svg; trumpet.svg is adapted from it)
     Incesnse Packet - https://game-icons.net/1x1/lorc/incense.html
     Ladder - https://game-icons.net/1x1/delapouite/ladder.html
     Lens - https://game-icons.net/1x1/lorc/magnifying-glass.html
@@ -92,10 +99,10 @@ Items
     Sack - https://game-icons.net/1x1/lorc/swap-bag.html
     Saw - https://game-icons.net/1x1/delapouite/hand-saw.html
     Set of Load Dice - https://game-icons.net/1x1/delapouite/rolling-dices.html
-    Shovel - https://game-icons.net/1x1/lorc/sword-spade.html
+    Shovel - https://game-icons.net/1x1/lorc/sword-spade.html (spade.svg, adapted)
     Soap - https://game-icons.net/1x1/delapouite/soap.html    
     Small Bell - https://game-icons.net/1x1/lorc/ringing-bell.html
-    Spike Boots - https://game-icons.net/1x1/lorc/boot-stomp.html
+    Spike Boots - https://game-icons.net/1x1/lorc/boot-stomp.html (spiked-boots.svg, adapted)
     Spyglass - https://game-icons.net/1x1/lorc/spyglass.html    
     Stake - https://game-icons.net/1x1/delapouite/stake-hammer.html
     Rope - https://game-icons.net/1x1/delapouite/rope-coil.html

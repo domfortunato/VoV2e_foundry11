@@ -135,14 +135,15 @@ export async function applyNamedWound(actor, ref, { source = null, check = true 
                    ...(spec.restProof ? { restProof: spec.restProof } : {}),
                    ...(spec.alwaysSurprised ? { alwaysSurprised: true } : {}),
                    ...(spec.becomes ? { becomes: spec.becomes } : {}) };
-  const cls = getDocumentClass("Item");
-  const item = await cls.create({
+  // Through the actor so a write to a character the user does not own is
+  // relayed to the GM (gm-relay.js wraps createEmbeddedDocuments).
+  const [item] = await actor.createEmbeddedDocuments("Item", [{
     name: `${spec.name} (Wound x${slots})`,
     type: "wound",
     system: { slots, description: spec.effect ?? "", hp: 0, deathsDoor: false },
     // The conditions flag this once wrote is gone (chunk 2e): no spec ever declared one.
     flags: { [SCOPE]: { [NAMED_WOUND_FLAG]: marker } }
-  }, { parent: actor });
+  }]);
 
   const wounds = foundry.utils.duplicate(actor.system.wounds ?? []);
   wounds.push({ hp: null, name: spec.name, slots, effect: spec.effect ?? "", deathsDoor: false,

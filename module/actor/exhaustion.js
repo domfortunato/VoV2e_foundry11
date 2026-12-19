@@ -157,13 +157,13 @@ export async function applyExhaustion(actor)
   // incurred; refusing to record it would let a full pack cancel the cost,
   // which is the opposite of what the rule is for. On a suppressed death it
   // also leaves the state honest — suppression stops the dying, not the cause.
-  const cls = getDocumentClass("Item");
-  await cls.create(
+  // Through the actor, as every embedded create that may be relayed (gm-relay.js).
+  await actor.createEmbeddedDocuments("Item", [
   {
     name: EXHAUSTION_NAME,
     type: EXHAUSTION_TYPE,
     system: { slots: 1, quantity: 1, tradeValue: 0, description: EXHAUSTION_TEXT }
-  }, { parent: actor });
+  }]);
 
   if (room) return { outcome: "added" };
   if (canShed) return { outcome: "owed", owed: canShed };

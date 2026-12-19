@@ -1028,8 +1028,10 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
   let itemId = null;
   if(row.slots > 0)
   {
-    const cls = getDocumentClass("Item");
-    const created = await cls.create(
+    // Through the actor, not the static Item.create: gm-relay.js wraps
+    // createEmbeddedDocuments, so a player wounding a character they do not
+    // own is relayed to the GM instead of refused before the HP update.
+    const [created] = await actor.createEmbeddedDocuments("Item", [
     {
       name: `${row.name} (Wound x${row.slots})`,
       type: "wound",
@@ -1038,8 +1040,8 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
       // 2026-09-16, Matt: "let the wound declare the condition") - is its held
       // stateful sentence since chunk 2a, which stateful-effect.js reads; the
       // conditions flag it used to be written as is no longer written.
-    }, { parent: actor });
-    itemId = created.id;
+    }]);
+    itemId = created?.id ?? null;
   }
 
   wounds.push({ hp: row.hp, name: row.name, slots: row.slots, effect: row.effect, deathsDoor: fx.deathsDoor, itemId });
@@ -1096,12 +1098,13 @@ export async function crumbleInevitable(sheet, actor)
   await actor.update({'system.health.value': 0});
   if(suppressesDeath(actor))
     return sheet._postWoundMsg(actor, suppressionMsg("reduced to 0 HP"));
-  await getDocumentClass("Item").create({
+  // Through the actor so a player's killing blow is relayed (gm-relay.js).
+  await actor.createEmbeddedDocuments("Item", [{
     name: `${actor.name}'s Lithling Seed`,
     type: "item",
     system: { slots: 0, quantity: 1,
               description: `<p>A pebble-sized lithling seed, all that remains of ${actor.name}.</p>` }
-  }, { parent: actor });
+  }]);
   return sheet._postWoundMsg(actor, `is <b>dead</b> — <b>Inevitable</b>: ${actor.name} crumbles into iridescent dust, leaving behind a pebble-sized lithling seed.`);
 }
 

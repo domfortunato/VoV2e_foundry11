@@ -4,13 +4,10 @@
   "title": "Vaults of Vaarn",
   "description": "A game system for Vaults of Vaarn (second edition) by Leo Hunt. Forked from the unofficial Knave system. Not affiliated with Leo Hunt, Ben Milton or the original Knave system's authors.",
   "version": "0.5.0",
-  "minimumCoreVersion": "11",
-  "compatibleCoreVersion": "11",
   "compatibility": {
     "minimum": 11,
     "verified": "11.315"
   },
-  "templateVersion": 11,
   "authors": [{ "name": "Matt Graves" }],
   "url": "https://github.com/mattgraves1/VoV2e_foundry11",
   "manifest": "https://github.com/mattgraves1/VoV2e_foundry11/releases/latest/download/system.json",
@@ -124,6 +121,7 @@
       "flags": {}
     }
   ],
+  "grid": { "distance": 5, "units": "ft" },
   "gridDistance": 5,
   "gridUnits": "ft",
   "primaryTokenAttribute": "health",

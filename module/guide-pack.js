@@ -60,6 +60,14 @@ export async function readGuidePages(dir)
   return out.map((p, i) => ({ ...p, sort: (i + 1) * 100000 }));
 }
 
+/**
+ * A page's HTML as compared with its file. Foundry cleans HTML on save, and
+ * from v14 the server writes a void element without its slash ("<br />" is
+ * stored as "<br>"), so a raw comparison found every such page changed and
+ * rewrote it on every load.
+ */
+const guideText = s => String(s ?? "").replace(/\r\n?/g, "\n").replace(/\s*\/>/g, ">").trim();
+
 function pageData(p, pack)
 {
   return { _id: stableId(pack, p.file), name: p.name, type: "text", sort: p.sort, title: { show: true, level: 1 },
@@ -106,8 +114,7 @@ async function syncGuide(guide)
       const have = byFile.get(p.file);
       if(!have) { toCreate.push(pageData(p, pack.collection)); continue; }
       byFile.delete(p.file);
-      const same = have.name === p.name && have.sort === p.sort
-        && String(have.text?.content ?? "").replace(/\r\n?/g, "\n").trim() === p.content;
+      const same = have.name === p.name && have.sort === p.sort && guideText(have.text?.content) === guideText(p.content);
       if(!same) toUpdate.push({ _id: have.id, name: p.name, sort: p.sort, "text.content": p.content });
     }
     for(const orphan of byFile.values()) toDelete.push(orphan.id);

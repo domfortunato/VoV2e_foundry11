@@ -1000,6 +1000,10 @@ export function registerBoardControls()
       title: "Active Effects",
       icon: "fas fa-list-check",
       visible: true
-    }, () => new VaarnEffectBoard().render(true));
+    }, () =>
+    // The open window if there is one: a second instance under the same id
+    // takes over the open window's element, and the first, closed by its
+    // header X, left the second's hooks to reopen it on the next change.
+      (Object.values(ui.windows).find(w => w instanceof VaarnEffectBoard) ?? new VaarnEffectBoard()).render(true));
   });
 }

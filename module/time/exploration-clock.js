@@ -905,6 +905,10 @@ export function registerClockControls()
       title: "Exploration Clock",
       icon: "fas fa-hourglass-half",
       visible: true
-    }, () => new VaarnExplorationClock().render(true));
+    }, () =>
+    // The open window if there is one: a second instance under the same id
+    // takes over the open window's element, and the first, closed by its
+    // header X, left the second's hooks to reopen it on the next change.
+      (Object.values(ui.windows).find(w => w instanceof VaarnExplorationClock) ?? new VaarnExplorationClock()).render(true));
   });
 }

@@ -13,4 +13,6 @@
  * the renderActorDirectory hook in module/knave.js). This macro is a second,
  * equally-valid entry point for anyone who prefers running it from the hotbar.
  */
-new game.knave.KnaveCharacterCreator().render(true);
+// The open creator if there is one, so a second run does not start the character over.
+const Creator = game.knave.KnaveCharacterCreator;
+(Object.values(ui.windows).find(w => w instanceof Creator) ?? new Creator()).render(true);

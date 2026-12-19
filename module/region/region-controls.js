@@ -269,7 +269,7 @@ function sectionBox(page)
  */
 export const NPC_MAKERS = [
   { key: "npc", label: "NPC", macro: "Generate NPC" },
-  { key: "character", label: "Character (the character creator)", open: () => new game.knave.KnaveCharacterCreator().render(true) },
+  { key: "character", label: "Character (the character creator)", open: () => (Object.values(ui.windows).find(w => w instanceof game.knave.KnaveCharacterCreator) ?? new game.knave.KnaveCharacterCreator()).render(true) },
   { key: "hireling", label: "Follower or Mercenary", macro: "Generate Follower or Mercenary" },
   { key: "companion", label: "Companion", macro: "Generate Companion" },
   { key: "rival", label: "Rival Adventurer", macro: "Generate Rival Adventurer" },

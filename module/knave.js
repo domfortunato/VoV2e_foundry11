@@ -1438,7 +1438,9 @@ Hooks.on('renderActorDirectory', (app, html) =>
   if(html.find(".knave-open-chargen").length) return;
 
   const button = $(`<button type="button" class="knave-open-chargen"><i class="fas fa-user-plus"></i> Create Character (Vaarn)</button>`);
-  button.click(() => new KnaveCharacterCreator().render(true));
+  // The open creator if there is one: a new one started over, wiping the
+  // character half built (its own Start over asks first).
+  button.click(() => (Object.values(ui.windows).find(w => w instanceof KnaveCharacterCreator) ?? new KnaveCharacterCreator()).render(true));
   // jQuery's .find() always returns a (possibly empty) collection, never
   // null/undefined, so a plain "??" fallback would never actually trigger —
   // check .length explicitly to fall back if this Foundry version's

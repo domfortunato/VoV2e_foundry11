@@ -167,6 +167,9 @@ async function makeFollowUp(page, { label, value, followUp: f })
     case "faction":
     {
       const { VaarnFactionBrowser } = await import("../actor/faction-browser.js");
+      // An open browser turns to this faction rather than a second taking over its window.
+      const open = Object.values(ui.windows).find(w => w instanceof VaarnFactionBrowser);
+      if(open) { open.selectedName = f.faction; return open.render(true); }
       return new VaarnFactionBrowser({ selectedName: f.faction }).render(true);
     }
     case "place":

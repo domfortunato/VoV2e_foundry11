@@ -221,6 +221,8 @@ export function registerFactionBrowserControls()
       title: "Factions of Vaarn",
       icon: "fas fa-flag",
       visible: true
-    }, () => new VaarnFactionBrowser().render(true));
+    }, () =>
+      // The open window if there is one, keeping its selection and size.
+      (Object.values(ui.windows).find(w => w instanceof VaarnFactionBrowser) ?? new VaarnFactionBrowser()).render(true));
   });
 }

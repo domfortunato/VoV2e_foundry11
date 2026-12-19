@@ -503,6 +503,6 @@ export function registerWeatherControls()
       title: "Desert Weather",
       icon: "fas fa-cloud-sun",
       visible: true
-    }, () => new VaarnWeatherApp().render(true));
+    }, () => (Object.values(ui.windows).find(w => w instanceof VaarnWeatherApp) ?? new VaarnWeatherApp()).render(true));
   });
 }

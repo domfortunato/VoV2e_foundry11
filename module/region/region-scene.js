@@ -37,6 +37,7 @@
 import { generateRegion, parseRegionCode, SCENE_LIMIT } from "./region-layout.js";
 import { nameRegion } from "./region-names.js";
 import { paintRegion, paintMarker, markerRadius, markerReach, loadRegionIcons, toPx, TYPE_ICON, SURROUND, tintOf } from "./region-paint.js";
+import { filePicker, sceneLook } from "../compat.js";
 
 export const SCENE_FOLDER = "Region Scenes";
 export const PARTY_NAME = "Party";
@@ -224,13 +225,13 @@ export async function makeRegionScene(journal)
   const pinSize = Math.round((S / Math.sqrt(3)) * 0.82 * 1.45);
   const scene = await Scene.create({
     name: journal.name, folder: folder.id, active: false, navigation: false,
-    width: g.width, height: g.height, padding: 0, backgroundColor: SURROUND,
-    background: { src: upload.path },
+    width: g.width, height: g.height, padding: 0,
+    ...sceneLook({ src: upload.path, color: SURROUND, globalLight: false, darkness: 0, fog: true }),
     grid: { type: CONST.GRID_TYPES.HEXODDR, size: S, distance: 1, units: "days", alpha: 0.15 },
     // global light OFF: in Foundry 11 a token sees everything lit in its line of sight at any range, so with global
     // light on the party saw the whole map; off, with darkness 0, it sees its range in full colour and explored
     // ground stays as remembered map (tested 2026-10-03, Group 493)
-    tokenVision: true, fogExploration: true, globalLight: false, darkness: 0,
+    tokenVision: true,
     initial: { x: Math.round(start.x), y: Math.round(start.y), scale: 0.6 },
     // a GM pin per location: GM-only, as its page is (a pin follows its page's permission); global, so the GM sees
     // it wherever the party token cannot

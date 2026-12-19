@@ -19,6 +19,7 @@
 
 import { buildLevel, mapLevels, HEX, obstructionPins } from "./vault-scene-geometry.js";
 import { setPartyLocation } from "./vault-encounters.js";
+import { filePicker, sceneLook } from "../compat.js";
 
 export const SCENE_FOLDER = "Vault Scenes";
 const MAP_DIR = () => `worlds/${game.world.id}/vault-maps`;
@@ -89,10 +90,10 @@ export async function makeVaultScenes(journal)
     const start = level.rooms.find(r => r.id === landing(z)) ?? level.rooms[0];
     const scene = await Scene.create({
       name: `${journal.name} - Level ${n}`, folder: folder.id, active: false, navigation: false,
-      width: level.width, height: level.height, padding: 0, backgroundColor: COLOURS.rock,
-      background: { src: upload.path },
+      width: level.width, height: level.height, padding: 0,
+      ...sceneLook({ src: upload.path, color: COLOURS.rock, globalLight: false, darkness: 1, fog: true }),
       grid: { type: CONST.GRID_TYPES.HEXODDR, size: HEX, distance: 5, units: "ft" },
-      tokenVision: true, fogExploration: true, globalLight: false, darkness: 1,
+      tokenVision: true,
       initial: { x: Math.round(start.x), y: Math.round(start.y), scale: 0.5 },
       walls: level.walls.map(w => ({ c: w.c, door: w.door ? CONST.WALL_DOOR_TYPES.DOOR : CONST.WALL_DOOR_TYPES.NONE })),
       // global: the pin shows even where the Referee's selected token cannot

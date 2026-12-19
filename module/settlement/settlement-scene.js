@@ -17,6 +17,7 @@
 
 import { generateSettlement } from "./settlement-generator.js";
 import { ICON_FILES } from "./settlement-data.js";
+import { filePicker, sceneLook } from "../compat.js";
 
 export const SETTLEMENT_SCENE_FOLDER = "Settlement Scenes";
 /** Scene pixels per sheet unit: the Settlement Lab's 4,000-pixel sheet width, which Matt's settings were seen at. */
@@ -139,9 +140,10 @@ export async function makeSettlementScene(journal)
   const { tiles, drawings, notes } = placeData(g, geo, journal.id, f.pages?.locations);
   const scene = await Scene.create({
     name: journal.name, folder: folder.id, active: false, navigation: false,
-    width: geo.width, height: geo.height, padding: 0, backgroundColor: SURROUND, background: { src: upload.path },
+    width: geo.width, height: geo.height, padding: 0,
+    ...sceneLook({ src: upload.path, color: SURROUND, globalLight: true, darkness: 0, fog: false }),
     grid: { type: CONST.GRID_TYPES.GRIDLESS, size: 100, distance: 1, units: "" },
-    tokenVision: false, fogExploration: false, globalLight: true, darkness: 0,
+    tokenVision: false,
     initial: { x: Math.round(geo.width / 2), y: Math.round(geo.height / 2), scale: 0.5 },
     tiles, drawings, notes,
     flags: { vaarn: { settlementScene: { journalId: journal.id } } }

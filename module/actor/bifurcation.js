@@ -27,6 +27,7 @@ import { addEntry, expiryFor, SCOPE } from "../time/effect-board.js";
 import { isIntrinsic } from "../item/intrinsic.js";
 import { declaredSpanOf } from "../time/declared-span.js";
 import { gmHP } from "./hidden-hp.js";
+import { tokenPlaceAt } from "../compat.js";
 
 export const BIFURCATING_BREW = "Bifurcating Brew";
 const HYPERGEOMETRIC = "hypergeometric";
@@ -207,7 +208,7 @@ async function placeHalfToken(actor, created)
   const scene = token?.parent;
   if(!scene) return;
   const grid = scene.grid?.size ?? 100;
-  const tokenData = (await created.getTokenDocument({ x: token.x + grid, y: token.y })).toObject();
+  const tokenData = (await created.getTokenDocument({ x: token.x + grid, y: token.y, ...tokenPlaceAt(token) })).toObject();
   tokenData.actorLink = true;
   await scene.createEmbeddedDocuments("Token", [tokenData]);
 }

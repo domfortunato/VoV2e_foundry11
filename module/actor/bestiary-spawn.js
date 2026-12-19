@@ -1,6 +1,7 @@
 // Creature flags from their sentences (Effect Engine: Creatures chunk 2c-i).
 import { creatureFlagsOf } from "../item/creature-effects.js";
 import { remainingActorFlagsOf } from "../item/remaining-effects.js";
+import { tokenPlaceAt } from "../compat.js";
 /**
  * Vaarn Bestiary spawn/clone helper — work-queue.txt item 1 Phase 3's
  * shared building block. Everything else in Phase 3 (NPC Generator,
@@ -185,7 +186,7 @@ export async function spawnBeside(actor, name, count, { loyal = false, folder } 
       const angle = (2 * Math.PI * i) / Math.max(n, 1);
       const x = Math.round(token.x + Math.cos(angle) * grid);
       const y = Math.round(token.y + Math.sin(angle) * grid);
-      const tokenData = (await created.getTokenDocument({ x, y })).toObject();
+      const tokenData = (await created.getTokenDocument({ x, y, ...tokenPlaceAt(token) })).toObject();
       tokenData.actorLink = true;
       await scene.createEmbeddedDocuments("Token", [tokenData]);
     }
@@ -228,7 +229,7 @@ export async function spawnInPlace(actor, name)
   for(const token of actor.getActiveTokens?.(false, true) ?? [])
   {
     const scene = token.parent;
-    const tokenData = (await created.getTokenDocument({ x: token.x, y: token.y })).toObject();
+    const tokenData = (await created.getTokenDocument({ x: token.x, y: token.y, ...tokenPlaceAt(token) })).toObject();
     tokenData.actorLink = true;
     await scene.createEmbeddedDocuments("Token", [tokenData]);
     await scene.deleteEmbeddedDocuments("Token", [token.id]);
@@ -305,7 +306,7 @@ export async function performSplit(actor, causes, hpAfter)
   if(token)
   {
     const grid = token.parent?.grid?.size ?? 100;
-    const tokenData = (await created.getTokenDocument({ x: token.x + grid, y: token.y })).toObject();
+    const tokenData = (await created.getTokenDocument({ x: token.x + grid, y: token.y, ...tokenPlaceAt(token) })).toObject();
     tokenData.actorLink = true;
     await token.parent.createEmbeddedDocuments("Token", [tokenData]);
   }
@@ -347,7 +348,7 @@ export async function cloneSelfBeside(actor, count, { hp = null, dropItemId = nu
     if(token)
     {
       const angle = (2 * Math.PI * i) / Math.max(n, 1);
-      const tokenData = (await created.getTokenDocument({ x: Math.round(token.x + Math.cos(angle) * grid), y: Math.round(token.y + Math.sin(angle) * grid) })).toObject();
+      const tokenData = (await created.getTokenDocument({ x: Math.round(token.x + Math.cos(angle) * grid), y: Math.round(token.y + Math.sin(angle) * grid), ...tokenPlaceAt(token) })).toObject();
       tokenData.actorLink = true;
       await token.parent.createEmbeddedDocuments("Token", [tokenData]);
     }

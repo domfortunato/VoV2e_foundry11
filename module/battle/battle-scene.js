@@ -21,6 +21,7 @@
 
 import { generate, rngOf, LS_NAMES, RULED, DEFAULTS } from "./battle-layout.js";
 import { paintScene, hsl2rgb, SURROUND } from "./battle-paint.js";
+import { filePicker, sceneLook } from "../compat.js";
 
 export const BATTLE_SCENE_FOLDER = "Battle Scenes";
 const MAP_DIR = () => `worlds/${game.world.id}/battle-maps`;
@@ -108,10 +109,10 @@ export async function makeBattleScene(o, { name } = {})
   if(!folder) folder = await Folder.create({ name: BATTLE_SCENE_FOLDER, type: "Scene" });
   return Scene.create({
     name: name || `${W.lsName} (${o.seed})`, folder: folder.id, active: false, navigation: false,
-    width: canvas.width, height: canvas.height, padding: 0, backgroundColor: SURROUND,
-    background: { src: upload.path },
+    width: canvas.width, height: canvas.height, padding: 0,
+    ...sceneLook({ src: upload.path, color: SURROUND, globalLight: true, darkness: 0, fog: false }),
     grid: { type: CONST.GRID_TYPES.HEXODDR, ...sceneGrid(o, W.L) },
-    tokenVision: true, fogExploration: false, globalLight: true, darkness: 0,
+    tokenVision: true,
     walls: wallData(W, S),
     flags: { vaarn: { battleScene: { settings: o } } }
   });

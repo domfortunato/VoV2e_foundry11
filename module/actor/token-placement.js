@@ -20,6 +20,7 @@
  * BaseCombatant's own permission says (Group 474.6).
  */
 import { createTokenAsOwner, deleteTokensAsOwner } from "../combat/gm-relay.js";
+import { tokenLayerClass, mouseInteractionManager } from "../compat.js";
 
 /** Called from knave.js at init, before the sidebar is built. */
 export function registerTokenPlacement()
@@ -32,12 +33,17 @@ export function registerTokenPlacement()
     constructor(...args)
     {
       super(...args);
-      this._dragDrop[0].permissions.dragstart = () => true;
+      // v11/v12 build the drag handler here; from v13 the directory is an
+      // ApplicationV2 with no _dragDrop (its drag is built at render and asks
+      // _canDragStart below), and touching it here would stop the whole UI
+      // from loading.
+      if(this._dragDrop?.[0]?.permissions) this._dragDrop[0].permissions.dragstart = () => true;
     }
     _canDragStart(selector) { return true; }
   };
 
   // The drop.
+  const TokenLayer = tokenLayerClass();
   const original = TokenLayer.prototype._onDropActorData;
   TokenLayer.prototype._onDropActorData = async function(event, data)
   {
@@ -51,9 +57,21 @@ export function registerTokenPlacement()
       return ui.notifications.warn(`You do not have permission to create a new Token for the ${actor.name} Actor.`);
 
     // Placed as Foundry's own drop places it: snapped to the grid unless Shift.
-    const td = await actor.getTokenDocument({ x: data.x, y: data.y, hidden: false });
-    if(event.shiftKey) td.updateSource({ x: td.x - (td.width * canvas.grid.w / 2), y: td.y - (td.height * canvas.grid.h / 2) });
-    else td.updateSource(canvas.grid.getSnappedPosition(td.x - (td.width * canvas.grid.w / 2), td.y - (td.height * canvas.grid.h / 2)));
+    const td = await actor.getTokenDocument({ x: data.x, y: data.y, hidden: false }, { parent: canvas.scene });
+    const Token = CONFIG.Token.objectClass;
+    if(Token._getDropActorPosition)
+      // v14: core's own drop position (centred, snapped, on the viewed level).
+      td.updateSource(Token._getDropActorPosition(td, { x: data.x, y: data.y, elevation: data.elevation }, { snap: !event.shiftKey }));
+    else
+    {
+      // v11 names the grid's cell size w/h and snaps with getSnappedPosition;
+      // v12/v13 name it sizeX/sizeY and snap with getSnappedPoint.
+      const grid = canvas.grid;
+      const corner = { x: td.x - (td.width * (grid.sizeX ?? grid.w) / 2), y: td.y - (td.height * (grid.sizeY ?? grid.h) / 2) };
+      if(event.shiftKey) td.updateSource(corner);
+      else if(grid.getSnappedPoint) td.updateSource(grid.getSnappedPoint(corner, { mode: CONST.GRID_SNAPPING_MODES.TOP_LEFT_CORNER }));
+      else td.updateSource(grid.getSnappedPosition(corner.x, corner.y));
+    }
     if(!canvas.dimensions.rect.contains(td.x, td.y)) return false;
 
     this.activate();
@@ -67,7 +85,7 @@ export function registerTokenPlacement()
   TokenLayer.prototype._onDeleteKey = async function(event)
   {
     if(game.user.isGM || game.user.can("TOKEN_DELETE")) return originalDelete.call(this, event);
-    const dragging = MouseInteractionManager.INTERACTION_STATES.DRAG;
+    const dragging = mouseInteractionManager().INTERACTION_STATES.DRAG;
     const ids = this.controlled
       .filter(t => t.interactionState !== dragging && !t.document.locked && t.actor?.isOwner)
       .map(t => t.id);

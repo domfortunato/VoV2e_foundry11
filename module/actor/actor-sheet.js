@@ -180,7 +180,11 @@ export class KnaveActorSheet extends ActorSheetV1
       template: "systems/vaarn/templates/actor/actor-sheet.html",
       width: 1100,
       height: 760,
-      tabs: [{ navSelector: ".description-tabs", contentSelector: ".description-tabs-content", initial: "stats" }]
+      tabs: [{ navSelector: ".description-tabs", contentSelector: ".description-tabs-content", initial: "stats" }],
+      // Core drags ".item-list .item"; these sheets' lists are Knave's
+      // ".items-list", so no row could be dragged out (to another sheet, the
+      // Dropped Items, the hotbar). NPC and vehicle sheets inherit it.
+      dragDrop: [{ dragSelector: ".items-list .item[data-item-id]", dropSelector: null }]
     });
   }
 

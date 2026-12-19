@@ -48,7 +48,7 @@ import { contractAffliction, cureAffliction, afflictionSaveModifiers, immunityNo
          applyManualEffect } from "./affliction.js";
 import { slotsOccupiedBy } from "./affliction-data.js";
 import { afflictionOverTimeOf } from "../item/affliction-effects.js";
-import { rollCardSave } from "../combat/card-save.js";
+import { rollCardSave, mayRollFor } from "../combat/card-save.js";
 import { startActivity } from "../time/activity.js";
 import { woundItemsNamed } from "../time/recurrence.js";
 import { forgetWoundItems } from "./named-wound.js";
@@ -148,6 +148,13 @@ export async function rollAfflictionSave(message)
   const actor = await fromUuid(spec.actorUuid);
   const entry = afflictionByKey(spec.key);
   if(!actor || !entry) return null;
+  // Only the exposed character's player or the Referee, as every other save
+  // card: a failed save infects, so a bystander's click infected someone else.
+  if(!mayRollFor(actor))
+  {
+    ui.notifications.warn(`Only ${actor.name}'s player or the Referee can roll this save.`);
+    return null;
+  }
 
   const target = saveTargetFor(entry.virulence);
   // A card posted before 2026-09-16 carries dis/disSources and no advSources;

@@ -133,6 +133,11 @@ export class RegionWindow extends Base
     root.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", ev => { ev.preventDefault(); this._act(b.dataset.act); }));
     this._bindMap();
     loadRegionIcons().then(icons => { this.icons = icons; this._draw(); }).catch(e => console.error("Region Generator: icons did not load", e));
+    // Foundry sizes the window only AFTER activateListeners (AppV1 _render:
+    // inject, listen, then setPosition), so the fit below measures an unsized
+    // canvas and drew the map small in a corner until Fit. Fit again on the
+    // setPosition that follows; later ones (a resize) keep the pan and zoom.
+    this._fitOnPosition = true;
     this._grow();
   }
 
@@ -364,7 +369,8 @@ export class RegionWindow extends Base
   setPosition(pos)
   {
     const out = super.setPosition(pos);
-    if(this.W && this.view) this._draw();
+    const fit = this._fitOnPosition; this._fitOnPosition = false;
+    if(this.W && this.view) { if(fit) this._fit(); else this._draw(); }
     return out;
   }
 }

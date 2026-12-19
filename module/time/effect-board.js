@@ -515,6 +515,9 @@ export async function addEntry(actor, data)
     // escape save the round card offers the held one, and who holds them.
     hold: data.hold ?? null,
     sourceActorId: data.sourceActorId ?? null,
+    // Which copy applied it, when the source is an unlinked token (actorRef):
+    // the token's actor has its world actor's id, which every copy shares.
+    sourceRef: data.sourceRef ?? null,
     // The source's name as it was, so the round card's turn tag can still
     // name a source that has since been deleted (Turn-Timed Round Card,
     // RULED 2026-09-26 by Matt). Named here for the escalating reason above.

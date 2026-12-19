@@ -66,7 +66,7 @@ import { ownerOf, ownerIsDangling, openOwnerDialog, companionsOf, companionKindO
 import { companionUpkeep } from "./companion-upkeep.js";
 import { activate as activateRoundEffect, deactivate as deactivateRoundEffect,
          isRoundEffectActive } from "../combat/round-effects.js";
-import { SCALES, removeEntry as removeEffectEntry, entriesOf, addEntry } from "../time/effect-board.js";
+import { SCALES, removeEntry as removeEffectEntry, entriesOf, addEntry, actorRef } from "../time/effect-board.js";
 import { startGiftSustain, addFading, fadingSummary } from "../time/recurrence.js";
 import { resolveDeltas as resolveStatefulDeltas,
          isEmptyDeltas as isEmptyStatefulDeltas,
@@ -4809,7 +4809,7 @@ export class KnaveActorSheet extends ActorSheetV1
         ? creatureRuleApplySpec(a, { rounds, unit: a.unit ?? "round", source })
         : conditionApplySpec(a.condition, { rounds, unit: a.unit ?? "round", source });
       // Ends when this creature dies - Weight of Worlds (2026-09-25).
-      if(a.endsWithSource) Object.assign(spec, { endsWithSource: true, sourceActorId: this.actor.id, sourceName: this.actor.name });
+      if(a.endsWithSource) Object.assign(spec, { endsWithSource: true, sourceActorId: this.actor.id, sourceRef: actorRef(this.actor), sourceName: this.actor.name });
       await postApplyCard({ source: this.actor, spec, target });
     }
   }

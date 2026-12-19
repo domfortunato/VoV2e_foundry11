@@ -51,7 +51,7 @@
  * an Actor.
  */
 
-import { addEntry, expiryFor, SCOPE, entriesOf } from "../time/effect-board.js";
+import { addEntry, expiryFor, SCOPE, entriesOf, actorRef } from "../time/effect-board.js";
 import { conditionByKey } from "../actor/condition-data.js";
 import { isIntrinsic } from "../item/intrinsic.js";
 import { sparedBreathing } from "../item/attack-properties.js";
@@ -267,6 +267,7 @@ export async function applyEffectToActor(actor, spec)
     applied: spec.applied ?? null,
     grantedItemIds: [...(spec.grantedItemIds ?? []), ...granted.map(i => i.id)],
     sourceActorId: spec.sourceActorId ?? null,
+    sourceRef: spec.sourceRef ?? null,
     sourceName: spec.sourceName ?? null,
     endsWithSource: !!spec.endsWithSource,
     // Ended by the combat's end (the Fate Inverter, Implants, Exotica and Figments chunk 3b).
@@ -545,9 +546,18 @@ export async function startHold(victim, spec, source, label)
 export async function endEffectsOfSource(source, why = "is dead")
 {
   if (!source?.id) return;
+  // An unlinked token's actor has its world actor's id, so matching by id
+  // ended what EVERY copy of the creature had applied when one died. When a
+  // token copy dies, an entry it applied (sourceRef, the token's uuid) ends
+  // only with it. Everything else matches by id as before: the world actor
+  // deleted or killed from the sidebar still ends what all its copies applied,
+  // and an older entry or a trap projector's field has no token uuid.
+  const ref = actorRef(source);
+  const fromSource = e => e.endsWithSource
+    && (source.isToken && String(e.sourceRef ?? "").includes(".") ? e.sourceRef === ref : e.sourceActorId === source.id);
   for (const actor of game.actors ?? [])
   {
-    const ended = entriesOf(actor).filter(e => e.endsWithSource && e.sourceActorId === source.id);
+    const ended = entriesOf(actor).filter(fromSource);
     if (!ended.length) continue;
     const { removeEntry } = await import("../time/effect-board.js");
     for (const e of ended) await removeEntry(actor, e.id);

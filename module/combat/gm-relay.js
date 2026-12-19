@@ -56,12 +56,15 @@ function plain(v)
 /** Send one write to the active GM and wait for the answer. */
 function relay(doc, method, args)
 {
+  // What Foundry itself returns when nothing was written: an empty array for
+  // the *EmbeddedDocuments methods, which callers destructure.
+  const none = method.endsWith("EmbeddedDocuments") ? [] : undefined;
   const gm = game.users.activeGM;
   if(!gm)
   {
     const who = doc.name ?? doc.parent?.name ?? "that";
     ui.notifications.warn(`Vaarn: no GM is connected, so the change to ${who} could not be applied. Ask the Referee to log in, or apply it by hand.`);
-    return Promise.resolve(undefined);
+    return Promise.resolve(none);
   }
   const id = foundry.utils.randomID();
   return new Promise(resolve =>
@@ -71,9 +74,9 @@ function relay(doc, method, args)
       pending.delete(id);
       console.warn(`Vaarn | GM relay: no answer for ${method} on ${doc.uuid}`);
       ui.notifications.warn(`Vaarn: the Referee's client did not confirm the change to ${doc.name ?? "a document"}.`);
-      resolve(undefined);
+      resolve(none);
     }, TIMEOUT_MS);
-    pending.set(id, { resolve, timer, doc, method, args });
+    pending.set(id, { resolve, timer, doc, method, args, none });
     game.socket.emit(CHANNEL, { type: "relay", id, from: game.user.id, uuid: doc.uuid, method, args: plain(args) });
   });
 }
@@ -243,7 +246,7 @@ async function onMessage(msg)
     pending.delete(msg.id);
     if(!msg.ok) ui.notifications.warn(`Vaarn: the Referee's client could not apply a change — ${msg.error}`);
     if(p.create) p.resolve(msg.ok ? msg.ids?.[0] ?? null : null);
-    else p.resolve(msg.ok ? resultFor(p, msg.ids) : undefined);
+    else p.resolve(msg.ok ? resultFor(p, msg.ids) : p.none);
     return;
   }
   if(msg?.type !== "relay" && msg?.type !== "relay-create" && msg?.type !== "relay-create-token" && msg?.type !== "relay-delete-token") return;

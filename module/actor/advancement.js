@@ -800,7 +800,7 @@ export function petAdvancementOptions(companion)
     out.push({ key: "damage", label: "Damage dice one step (maximum d12)" });
   if(Number(companion.system.morale?.value ?? 0) < PET_MORALE_MAX)
     out.push({ key: "morale", label: `Morale +2 (maximum ${PET_MORALE_MAX})` });
-  if(Number(companion.system.armor?.value ?? 0) < PET_AV_MAX)
+  if(Number(companion._source.system?.armor?.value ?? 0) < PET_AV_MAX)
     out.push({ key: "av", label: `AV +1 (maximum ${PET_AV_MAX})` });
   return out;
 }
@@ -1000,11 +1000,14 @@ export async function applyCompanionLevelUp(companion)
   }
   else if(choice === "av")
   {
-    const from = Number(companion.system.armor?.value ?? 0);
+    // The stored AV: the prepared one carries live bonuses (actor.js), which
+    // the +1 would write into the base, and the undo would restore.
+    const from = Number(companion._source.system?.armor?.value ?? 0);
     const to = Math.min(PET_AV_MAX, from + 1);
     updates["system.armor.value"] = to;
     entry.option = { kind: "av", from, to };
-    lines.push(`<li>AV +1 &rarr; ${to}</li>`);
+    // What the sheet will show: the new base plus any live bonus.
+    lines.push(`<li>AV +1 &rarr; ${to + (Number(companion.system.armor?.value ?? 0) - from)}</li>`);
   }
   else if(choice === "damage")
   {

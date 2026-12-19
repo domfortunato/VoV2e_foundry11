@@ -354,7 +354,7 @@
                           {{!-- Creature AV State Control. One button per declared state; the
                                 one matching the creature's current AV is highlighted. --}}
                           {{#each (avStatesOf item) as |state|}}
-                          <a class="item-control item-av-state{{#if (eq state.av @root.data.system.armor.value)}} knave-encumbered{{/if}}" data-av="{{state.av}}" data-label="{{state.label}}" title="{{state.label}} — set AV to {{state.av}}">{{state.av}}</a>
+                          <a class="item-control item-av-state{{#if (eq state.av @root.storedAv)}} knave-encumbered{{/if}}" data-av="{{state.av}}" data-label="{{state.label}}" title="{{state.label}} — set AV to {{state.av}}">{{state.av}}</a>
                           {{/each}}
                           {{!-- A declared AV STEP - the Gravity Tyrant's Accretion, "+1 AV" per
                                 item taken (Multi-Target wiring, 2026-09-25). GM-only. --}}

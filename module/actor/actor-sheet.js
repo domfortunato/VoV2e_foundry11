@@ -210,6 +210,10 @@ export class KnaveActorSheet extends ActorSheetV1
     // armor.value.
     sheet.isCharacterSheet = this.actor.type === "character";
 
+    // The stored AV, which an AV state button writes and so highlights by:
+    // the prepared one carries an NPC's live bonuses (actor.js).
+    sheet.storedAv = this.actor._source.system?.armor?.value;
+
     // Which creature-type checkboxes are showing a grant rather than a stored
     // value (2026-09-20), keyed by type, each holding the tooltip that names
     // what granted it. Set for every actor type this class serves, same
@@ -1325,11 +1329,13 @@ export class KnaveActorSheet extends ActorSheetV1
       const item = this.actor.items.get(li.data('itemId'));
       const step = Number(creatureFlagsOf(item).avStep) || 0;
       if(!step) return;
-      const av = (Number(this.actor.system.armor?.value) || 0) + step;
+      // The stored AV, not the prepared one: that carries live bonuses
+      // (actor.js), which would be written into the base with the step.
+      const av = (Number(this.actor._source.system?.armor?.value) || 0) + step;
       await this.actor.update({ "system.armor.value": av });
       ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
         whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id),
-        content: `<b>${item.name}</b>: ${this.actor.name}'s AV rises by ${step}, to <b>${av}</b>.` });
+        content: `<b>${item.name}</b>: ${this.actor.name}'s AV rises by ${step}, to <b>${this.actor.system.armor?.value ?? av}</b>.` });
     });
 
     html.find('.item-level-drain').click(async ev =>
@@ -6267,7 +6273,8 @@ export class KnaveActorSheet extends ActorSheetV1
     const hot = Array.from(game.user?.targets ?? []).map(t => t.actor).find(a =>
     {
       const d = creatureActorFlagsOf(a).dropsMeleeWeapons;
-      return d && Number(a.system?.armor?.value) === Number(d.av);
+      // The state buttons write the stored AV; the prepared one carries live bonuses.
+      return d && Number(a._source?.system?.armor?.value) === Number(d.av);
     });
     if(!hot) return;
     const rule = creatureActorFlagsOf(hot).dropsMeleeWeapons.rule;
@@ -6359,6 +6366,16 @@ export class KnaveActorSheet extends ActorSheetV1
     // markup: a submit assembled any other way still cannot bake a grant.
     for(const t of grantedCreatureTypes(this.actor))
       delete formData[`system.creatureTypes.${t}`];
+
+    // An NPC's AV carries its live bonuses (actor.js prepareData: the board,
+    // a figment, a held Item, a graft host), and the DEFENSE field renders
+    // that PREPARED value. Submitted unedited, it would write base + bonus
+    // back as the base on every field edit or close, and the AV would climb
+    // by the bonus each time (fall, for acid). Dropped like a granted type
+    // above; a value the Referee types is still written as typed.
+    const avKey = 'system.armor.value';
+    if(avKey in formData && Number(formData[avKey]) === Number(this.actor.system.armor?.value))
+      delete formData[avKey];
 
     const hpKey = 'system.health.value';
     const maxKey = 'system.health.max';

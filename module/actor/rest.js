@@ -131,6 +131,7 @@ import { entriesOf } from "../time/effect-board.js";
 import { elixirSentencesByName } from "../item/consumable-effects.js";
 import { startLapse, stopLapse } from "../time/lapse.js";
 import { bodyDiets, rationFreeRuleOf, bodyPassives } from "../effects/body.js";
+import { evaluateRoll } from "../compat.js";
 
 export const FOOD_RATION  = "Food Ration";
 export const WATER_RATION = "Water Ration";
@@ -507,7 +508,7 @@ export async function restoreAbilityPoints(actor)
  */
 export async function healWound(actor, index)
 {
-  const wounds = duplicate(actor.system.wounds);
+  const wounds = foundry.utils.duplicate(actor.system.wounds);
   const wound  = wounds[index];
   if(!wound) return null;
 

@@ -13,6 +13,7 @@ import { effectRows, bindEffectsTab } from "./effect-builder.js";
 import { exoticaSuggestionsFor } from "./exotica-generator-suggestions.js";
 import { giftLibraryFor } from "./gift-library.js";
 import { usageDieOf, statNotesOf, sentenceUsageSize, tradeBuyersOf, qualityReadout } from "../effects/item-stats.js";
+import { ItemSheetV1, enrichHTML, textEditor } from "../compat.js";
 
 /**
  * Extend the basic ItemSheet with some very simple modifications
@@ -22,7 +23,7 @@ export class KnaveItemSheet extends ItemSheet {
 
   /** @override */
   static get defaultOptions() {
-    return mergeObject(super.defaultOptions, {
+    return foundry.utils.mergeObject(super.defaultOptions, {
       classes: ["knave", "sheet", "item"],
       width: 520,
       height: 480,

@@ -1,6 +1,7 @@
 import { KnaveActorSheet } from "./actor-sheet.js";
 import { crewSlots, crewRefusal, attackSource, assignCrew, clearCrew } from "./vehicle-crew.js";
 import { levelTradeValue } from "./level-trade-value.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * Vehicle sheet — Vehicle Stat Block Import, 2026-09-18.
@@ -16,7 +17,7 @@ export class VaarnVehicleSheet extends KnaveActorSheet
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       classes: ["knave", "sheet", "actor", "vehicle"],
       template: "systems/vaarn/templates/actor/vehicle-sheet.html",

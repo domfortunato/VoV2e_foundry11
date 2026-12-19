@@ -45,6 +45,7 @@ export const shownDay = entry => entry?.clockDay ?? entry?.day;
 // A weather's Beam note and Vigilance DIS are its sentences (Remaining Sources chunk 2c-i, 2026-10-07);
 // BEAM_STORMS lives in weather-data.js, which builds them.
 import { weatherSentencesOf } from "../item/remaining-effects.js";
+import { addTokenTool, evaluateRoll } from "../compat.js";
 
 const SCOPE = "vaarn";
 const SETTING_STATE = "weatherState";
@@ -373,7 +374,7 @@ export class VaarnWeatherApp extends Application
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions, {
+    return foundry.utils.mergeObject(super.defaultOptions, {
       id: "vaarn-weather",
       classes: ["knave", "vaarn-weather"],
       template: "systems/vaarn/templates/apps/weather.html",

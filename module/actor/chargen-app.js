@@ -23,6 +23,7 @@ import { sampleRecipe, blankRecipe, RECIPES_SCOPE, RECIPES_FLAG } from "../item/
 import { spanFieldFrom } from "../time/declared-span.js";
 import { rollWeaponBase } from "./weapon-roller.js";
 import { exoticaArmourAv } from "./exotica-effects-data.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * Vaarn native character creator — a Foundry Application wizard that ports
@@ -80,7 +81,7 @@ export class KnaveCharacterCreator extends Application
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       id: "knave-character-creator",
       classes: ["knave", "knave-chargen"],

@@ -251,7 +251,7 @@ export class VaarnFactionConfig extends FormApplication
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       id: "vaarn-faction-config",
       classes: ["knave", "vaarn-faction-config"],
@@ -308,7 +308,7 @@ export class VaarnFactionConfig extends FormApplication
    */
   async _updateObject(event, formData)
   {
-    const expanded = expandObject(formData);
+    const expanded = foundry.utils.expandObject(formData);
 
     const hidden = [];
     FACTIONS.forEach((f, i) => { if (expanded.book?.[i]?.hidden) hidden.push(f.name); });

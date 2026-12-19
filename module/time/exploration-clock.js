@@ -39,6 +39,7 @@ import { regionCheckExtra, partySection, regionSections, setPartySection, SECTIO
 import { pendingOmen, dismissOmen, OMEN_HOOK } from "./pending-omen.js";
 import { partySettlement, setPartySettlement, PARTY_SETTLEMENT_HOOK } from "../settlement/settlement-encounters.js";
 import { settlementCheckExtra, rollSettlementChange, offerCarousing } from "../settlement/settlement-clock.js";
+import { addTokenTool, evaluateRoll } from "../compat.js";
 
 const SCOPE = "vaarn";
 const SETTING_ENV   = "explorationEnvironment";
@@ -298,7 +299,7 @@ export class VaarnExplorationClock extends Application
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       id: "vaarn-exploration-clock",
       classes: ["knave", "vaarn-clock"],

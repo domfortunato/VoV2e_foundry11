@@ -17,7 +17,7 @@ export class KnaveNpcSheet extends KnaveActorSheet
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       classes: ["knave", "sheet", "actor", "npc"],
       template: "systems/vaarn/templates/actor/npc-sheet.html",

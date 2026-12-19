@@ -50,6 +50,7 @@
 
 import { effectiveFactions } from "./faction-config.js";
 import { spawnNamedCreature, getBestiaryIndex } from "./bestiary-spawn.js";
+import { addTokenTool } from "../compat.js";
 
 export const SCOPE = "vaarn";
 
@@ -111,7 +112,7 @@ export class VaarnFactionBrowser extends Application
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions, {
+    return foundry.utils.mergeObject(super.defaultOptions, {
       id: "vaarn-faction-browser",
       classes: ["knave", "vaarn-faction-browser"],
       template: "systems/vaarn/templates/apps/faction-browser.html",

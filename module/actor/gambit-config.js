@@ -132,7 +132,7 @@ export class VaarnGambitConfig extends FormApplication
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       id: "vaarn-gambit-config",
       classes: ["knave", "vaarn-gambit-config"],
@@ -173,7 +173,7 @@ export class VaarnGambitConfig extends FormApplication
    */
   async _updateObject(event, formData)
   {
-    const expanded = expandObject(formData);
+    const expanded = foundry.utils.expandObject(formData);
     const hidden = [];
     const replaced = {};
     GAMBITS.forEach((g, i) =>

@@ -92,6 +92,7 @@ function noLevelHP(actor)
 }
 import { supersedeUnarmedReplacers, restoreBakedItemEffects,
          companionWeaponsOf } from "./item-effects.js";
+import { evaluateRoll } from "../compat.js";
 
 export const ABILITY_KEYS = ["str", "dex", "con", "int", "psy", "ego"];
 export const ABILITY_LABEL = { str: "STR", dex: "DEX", con: "CON", int: "INT", psy: "PSY", ego: "EGO" };
@@ -474,7 +475,7 @@ export async function applyLevelUp(actor, state)
 
   // Read fresh: the grants above create Items whose bake writes to the actor,
   // and the ledger must not be written from a stale copy of the array.
-  const ledger = duplicate(actor.system.advancement ?? []);
+  const ledger = foundry.utils.duplicate(actor.system.advancement ?? []);
   ledger.push(entry);
   await actor.update({ "system.advancement": ledger });
 
@@ -590,7 +591,7 @@ export async function loseLevels(actor, count = 1, { zeroXp = false, reason = ""
 {
   if(!actor || actor.type !== "character") return;
 
-  const ledger = duplicate(actor.system.advancement ?? []);
+  const ledger = foundry.utils.duplicate(actor.system.advancement ?? []);
   const lines = [];
   let refused = false;
 

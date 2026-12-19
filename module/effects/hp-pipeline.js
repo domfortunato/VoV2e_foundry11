@@ -48,6 +48,7 @@ import { computeGate } from "./gates.js";
 import { hitHealFor, killHealFor } from "./weapon-heals.js";
 // Creature attack flags from their sentences (Effect Engine: Creatures chunk 2a).
 import { creatureAttackOf } from "../item/creature-effects.js";
+import { evaluateRoll, dieFaceNow } from "../compat.js";
 
 /**
  * How far a berserk frenzy reaches — "melee", "all", or null for none.
@@ -936,8 +937,8 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
     return;
   }
 
-  const abilities = duplicate(actor.system.abilities);
-  const wounds = duplicate(actor.system.wounds);
+  const abilities = foundry.utils.duplicate(actor.system.abilities);
+  const wounds = foundry.utils.duplicate(actor.system.wounds);
   let maxHp = actor.system.health.max;
   // Armour DAMAGE, not the armour itself (2026-09-22). This used to
   // decrement system.armor.value, which for a character is rebuilt from

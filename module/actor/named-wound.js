@@ -118,7 +118,7 @@ export async function applyNamedWound(actor, ref, { source = null, check = true 
     return null;
   }
   const slots = Math.max(1, Number(spec.slots) || 1);
-  const abilities = duplicate(actor.system.abilities);
+  const abilities = foundry.utils.duplicate(actor.system.abilities);
   const lines = [`gains <b>Wound: ${spec.name}</b> (${slots} slot${slots === 1 ? "" : "s"})${from} — ${spec.effect ?? ""}`];
 
   for (const [key, amount] of Object.entries(spec.abilityFlat ?? {}))
@@ -144,7 +144,7 @@ export async function applyNamedWound(actor, ref, { source = null, check = true 
     flags: { [SCOPE]: { [NAMED_WOUND_FLAG]: marker } }
   }, { parent: actor });
 
-  const wounds = duplicate(actor.system.wounds ?? []);
+  const wounds = foundry.utils.duplicate(actor.system.wounds ?? []);
   wounds.push({ hp: null, name: spec.name, slots, effect: spec.effect ?? "", deathsDoor: false,
                 itemId: item?.id ?? null, named: spec.key ?? spec.name,
                 ...(spec.restProof ? { restProof: spec.restProof } : {}),

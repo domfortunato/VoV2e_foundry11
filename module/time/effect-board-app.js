@@ -44,6 +44,7 @@ import { postExposure, cureAndReport, applyOnsetAndReport, startTreatment } from
 import { elapsedSeconds, stageReached, formatElapsed, rollObjectTable } from "../actor/affliction.js";
 import { afflictionOverTimeOf } from "../item/affliction-effects.js";
 import { inDarkness, setDarkness, DARKNESS_NAME } from "./darkness.js";
+import { addTokenTool } from "../compat.js";
 
 /**
  * The advance controls, mirroring the Exploration Clock's own set.
@@ -89,7 +90,7 @@ export class VaarnEffectBoard extends Application
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       id: "vaarn-effect-board",
       classes: ["knave", "vaarn-effect-board"],

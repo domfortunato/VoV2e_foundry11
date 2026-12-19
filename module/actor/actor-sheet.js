@@ -147,6 +147,7 @@ import { growthRefusal, partItemData, fruitItemData, isGrownFruit, eatFruit } fr
 import { graftHostOf, splitForHost } from "./grafted-arm.js";
 // Creature attack flags from their sentences (Effect Engine: Creatures chunk 2a).
 import { creatureAttackOf, creatureFlagsOf, roundWordingOf, creatureActorFlagsOf, namedWoundEffectsOf } from "../item/creature-effects.js";
+import { evaluateRoll, ActorSheetV1, enrichHTML, rollVisibility } from "../compat.js";
 
 /**
  * Every use control a broken Item refuses (Broken Item State, RULED 2026-10-06,
@@ -173,7 +174,7 @@ export class KnaveActorSheet extends ActorSheet
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       classes: ["knave", "sheet", "actor"],
       template: "systems/vaarn/templates/actor/actor-sheet.html",
@@ -881,7 +882,7 @@ export class KnaveActorSheet extends ActorSheet
     // it up, on the honour system; at the count the wound is healed.
     html.find('.wound-tally').click(async ev => {
       const index = Number(ev.currentTarget.closest("[data-wound-index]").dataset.woundIndex);
-      const wounds = duplicate(this.actor.system.wounds ?? []);
+      const wounds = foundry.utils.duplicate(this.actor.system.wounds ?? []);
       const w = wounds[index];
       if(!w?.tally) return;
       // The count and label from the wound's sentence (Creatures chunk 2e); the progress is the entry's.
@@ -1501,7 +1502,7 @@ export class KnaveActorSheet extends ActorSheet
     }
 
     // Grab any data associated with this control.
-    const data = duplicate(header.dataset);
+    const data = foundry.utils.duplicate(header.dataset);
     // Initialize a default name.
     const name = `New ${type.capitalize()}`;
     // Prepare the item object.

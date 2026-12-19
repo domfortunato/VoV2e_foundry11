@@ -2,6 +2,7 @@ import { sceneOfDropped } from "./dropped-container.js";
 import { isCache } from "./treasure-cache.js";
 import { handleItemDrop, openMoveDialog } from "./item-transfer.js";
 import { markUnidentified, appraise, openIdentifySave, trackItemUse } from "../item/identification.js";
+import { ActorSheetV1 } from "../compat.js";
 
 /**
  * The Dropped Items box's sheet — foundry-system-index.csv "Dropped Item
@@ -37,7 +38,7 @@ export class VaarnContainerSheet extends ActorSheet
   /** @override */
   static get defaultOptions()
   {
-    return mergeObject(super.defaultOptions,
+    return foundry.utils.mergeObject(super.defaultOptions,
     {
       classes: ["knave", "sheet", "actor", "container"],
       template: "systems/vaarn/templates/actor/container-sheet.html",

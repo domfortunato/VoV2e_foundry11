@@ -4827,7 +4827,7 @@ export class KnaveActorSheet extends ActorSheetV1
     // THE ROLL MODE, not a `whisper` list. Group 258 found the list ignored:
     // Roll#toMessage applies the roll mode AFTER reading messageData, and the
     // default public mode clears whatever whisper it was handed.
-    { rollMode: CONST.DICE_ROLL_MODES.PRIVATE });
+    rollVisibility(true));
     // After the write and the card, so a failure in either leaves the Item
     // there to be clicked again.
     await item.delete();

@@ -802,7 +802,7 @@ export async function rollOneSave(spec, row, { gmOnly = false } = {})
       reason
     } } }
   }, {
-    rollMode: gmOnly ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC
+    ...rollVisibility(gmOnly)
   });
 
   return { passed, total: roll.total };

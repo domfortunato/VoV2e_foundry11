@@ -67,7 +67,7 @@ export async function partySettlementEntries()
   const loc = partySettlement();
   const table = await settlementTable();
   if(!table) throw new Error("In Settlement Encounters is in no RollTable compendium or the world.");
-  const entries = settlementEntries([...table.results].map(r => ({ range: r.range, text: r.text })), loc?.die ?? DEFAULT_DIE);
+  const entries = settlementEntries([...table.results].map(r => ({ range: r.range, text: resultText(r) })), loc?.die ?? DEFAULT_DIE);
   return { loc, entries, name: loc?.journal.name ?? "In Settlement (no settlement recorded)" };
 }
 
@@ -116,12 +116,12 @@ export async function rollSettlementChange()
   const roll = await evaluateRoll(new Roll(table.formula || "1d20"));
   const results = table.getResultsForRoll(roll.total);
   await table.toMessage(results, { roll, messageData: { flavor: `${loc.journal.name}: ${CHANGES_TABLE}` },
-                                   messageOptions: { rollMode: CONST.DICE_ROLL_MODES.PRIVATE } });
+                                   messageOptions: rollVisibility(true) });
   const page = loc.journal.pages.get(loc.journal.getFlag("vaarn", "settlement")?.pages?.overview);
   if(page)
   {
     const { currentTime } = await import("../time/vaarn-time.js");
-    const text = results.map(r => r.getChatText?.() ?? r.text).join(" ");
+    const text = results.map(r => resultChatText(r)).join(" ");
     const html = page.text.content ?? "";
     await page.update({ "text.content": html + (html.includes(CHANGES_HEADING) ? "" : CHANGES_HEADING) + changeRecordHtml({ day: currentTime().day, text }) });
   }

@@ -67,8 +67,8 @@ export async function rollSettlementEncounter(journal)
   // battleScene: the card's Make a battle scene, an Abandoned City (Battle Scenes from Section, battle-buttons.js)
   await table.toMessage(results, { roll, messageData: { flavor: `${journal.name}: ${SETTLEMENT_TABLE} (d${die})`,
                                    flags: { vaarn: { encounterDie: die, battleScene: { landscape: SETTLEMENT_LANDSCAPE, from: `${journal.name}: a settlement's battle map is the Abandoned City.` } } } },
-                                   messageOptions: { rollMode: CONST.DICE_ROLL_MODES.PRIVATE } });
-  return { total: roll.total, die, text: results.map(r => r.getChatText?.() ?? r.text).join(", ") };
+                                   messageOptions: rollVisibility(true) });
+  return { total: roll.total, die, text: results.map(r => resultChatText(r)).join(", ") };
 }
 
 function overviewBox(journal)

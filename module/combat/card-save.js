@@ -86,11 +86,12 @@ export function sourceNote({ advSources = [], disSources = [] } = {})
  * `flags` may be an object or a function of the result, so a card can record
  * the roll's outcome under its own flag without a second message. `rollMode`
  * is a ROLL MODE and never a whisper — Roll#toMessage overwrites whisper from
- * the mode in force (documented on the ambush card, found 2026-09-08).
+ * the mode in force (documented on the ambush card, found 2026-09-08). From
+ * v14 it is `messageMode` instead; callers spread compat.js rollVisibility.
  */
 export async function rollCardSave(actor, {
   ability, label, target = SAVE_TARGET, advSources = [], disSources = [],
-  flags = null, rollMode = null, consequences = true, bonus = null } = {})
+  flags = null, rollMode = null, messageMode = null, consequences = true, bonus = null } = {})
 {
   // `bonus` stands in for an ability score the actor does not have - a Morale
   // Save's ML (compelled-save.js, 2026-09-24).
@@ -126,7 +127,8 @@ export async function rollCardSave(actor, {
   const data = { speaker: ChatMessage.getSpeaker({ actor }), flavor };
   const flagData = typeof flags === "function" ? flags(result) : flags;
   if (flagData) data.flags = { vaarn: flagData };
-  await roll.toMessage(data, rollMode ? { rollMode } : {});
+  // Who sees it: a roll mode up to v13, a message mode from v14 (compat.js rollVisibility).
+  await roll.toMessage(data, messageMode ? { messageMode } : rollMode ? { rollMode } : {});
 
   // SAVE NOTES REACH CARD SAVES (chunk 7): the reminders the sheet's buttons
   // post - Albino's daylight, No Quarter - beside this roll, as private as it.
@@ -134,7 +136,8 @@ export async function rollCardSave(actor, {
   if (notes.length)
   {
     const noteData = { speaker: ChatMessage.getSpeaker({ actor }), content: notes.map(n => `<i>${n}</i>`).join("<br>") };
-    if (rollMode) ChatMessage.applyRollMode(noteData, rollMode);
+    if (messageMode) ChatMessage.applyMode(noteData, messageMode);
+    else if (rollMode) ChatMessage.applyRollMode(noteData, rollMode);
     await ChatMessage.create(noteData);
   }
 

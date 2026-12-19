@@ -482,7 +482,7 @@ onRenderChatMessage((message, html) =>
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: `<b>${btn.dataset.label}</b> — per-round effect`
     }, {
-      rollMode: gmOnly ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC
+      ...rollVisibility(gmOnly)
     });
   });
 
@@ -529,7 +529,7 @@ onRenderChatMessage((message, html) =>
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor
     }, {
-      rollMode: message.whisper?.length ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC
+      ...rollVisibility(!!message.whisper?.length)
     });
   });
 
@@ -652,7 +652,7 @@ onRenderChatMessage((message, html) =>
     const r = await rollCardSave(actor, { ability: esc.ability, advSources: escapeAdv,
       label: `${entry.name} — ${label} save to ${esc.by}${opp ? ` (opposed: 10 + ${holder.name}'s ${label} ${opp.opposedBonus})` : ""}`,
       ...(opp ? { target: opp.target } : {}),
-      rollMode: message.whisper?.length ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC });
+      ...rollVisibility(!!message.whisper?.length) });
     if(r.verdict.passed) await removeEntry(actor, entry.id);
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
       content: r.verdict.passed ? `<b>${actor.name}</b> manages to ${esc.by} - <b>${entry.name}</b> is over.`
@@ -737,7 +737,7 @@ onRenderChatMessage((message, html) =>
     const { data } = actorValueRollData(formula, actor, [], label);
     const roll = await evaluateRoll(new Roll(formula, data));
     await roll.toMessage({ speaker, flavor: `<b>${label}</b> — ${hpTickLabel(spec, actor.name)}` },
-      { rollMode: whisper.length ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC });
+      { ...rollVisibility(!!whisper.length) });
 
     if(spec.heal)
     {
@@ -985,7 +985,11 @@ onRenderChatMessage((message, html) =>
     const spawned = await spawnBeside(actor, spec.creature, roll.total, { loyal: false });
     if(!spawned) return ui.notifications.warn(`"${spec.creature}" is not in the Bestiary compendium.`);
     const whisper = message.whisper?.length ? ChatMessage.getWhisperRecipients("GM").map(u => u.id) : [];
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `<b>${label}</b> — ${spec.creature}s birthed`, whisper });
+    // Who sees the count goes by rollVisibility, as the sibling cards do: a whisper in a roll
+    // card's message data is overwritten by the roll's visibility, the client's own setting
+    // when none is given (14.371 Roll#toMessage), so a GM-only round card leaked its count.
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `<b>${label}</b> — ${spec.creature}s birthed` },
+      rollVisibility(!!message.whisper?.length));
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper,
       content: `<b>${label}</b>: ${actor.name} births <b>${roll.total}</b> ${spec.creature}${roll.total === 1 ? "" : "s"}` +
         (spawned.length ? ` — ${spawned.map(a => `@UUID[${a.uuid}]{${a.name}}`).join(", ")}` : "") + `.` });
@@ -1200,7 +1204,7 @@ onRenderChatMessage((message, html) =>
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: `<b>${entry.name}</b> — sustained HP cost${ticks > 1 ? ` (${ticks} periods)` : ""}`
     }, {
-      rollMode: gmOnly ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC
+      ...rollVisibility(gmOnly)
     });
 
     // INDEX BEFORE HP, unlike the affliction button above, and for the reason
@@ -1344,7 +1348,7 @@ onRenderChatMessage((message, html) =>
         target,
         advSources: mods.advSources,
         disSources: mods.disSources,
-        rollMode: gmOnly ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC,
+        ...rollVisibility(gmOnly),
       });
       if(!r.verdict.passed) failed++;
     }

@@ -112,8 +112,8 @@ export function placeData(g, geo, journalId, pageIds)
 async function mapDirectory()
 {
   const dir = MAP_DIR();
-  const world = await FilePicker.browse("data", `worlds/${game.world.id}`);
-  if(!world.dirs.includes(dir)) await FilePicker.createDirectory("data", dir);
+  const world = await filePicker().browse("data", `worlds/${game.world.id}`);
+  if(!world.dirs.includes(dir)) await filePicker().createDirectory("data", dir);
   return dir;
 }
 
@@ -132,7 +132,7 @@ export async function makeSettlementScene(journal)
   paintSettlement(canvas.getContext("2d"), g, geo);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.9));
   const file = new File([blob], `${slug(journal.name)}-${journal.id}-${Date.now()}.webp`, { type: "image/webp" });
-  const upload = await FilePicker.upload("data", await mapDirectory(), file, {}, { notify: false });
+  const upload = await filePicker().upload("data", await mapDirectory(), file, {}, { notify: false });
   if(!upload?.path) throw new Error("The settlement's map did not upload.");
 
   let folder = game.folders.find(x => x.name === SETTLEMENT_SCENE_FOLDER && x.type === "Scene");

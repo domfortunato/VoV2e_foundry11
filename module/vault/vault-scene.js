@@ -56,8 +56,8 @@ async function drawLevel(level, fileName)
 async function mapDirectory()
 {
   const dir = MAP_DIR();
-  const world = await FilePicker.browse("data", `worlds/${game.world.id}`);
-  if(!world.dirs.includes(dir)) await FilePicker.createDirectory("data", dir);
+  const world = await filePicker().browse("data", `worlds/${game.world.id}`);
+  if(!world.dirs.includes(dir)) await filePicker().createDirectory("data", dir);
   return dir;
 }
 
@@ -85,7 +85,7 @@ export async function makeVaultScenes(journal)
     const level = buildLevel(map, z);
     const n = z + 1;
     const file = await drawLevel(level, `${slug(journal.name)}-${journal.id}-level-${n}-${Date.now()}.png`);
-    const upload = await FilePicker.upload("data", dir, file, {}, { notify: false });
+    const upload = await filePicker().upload("data", dir, file, {}, { notify: false });
     if(!upload?.path) throw new Error(`The map for level ${n} did not upload.`);
     const start = level.rooms.find(r => r.id === landing(z)) ?? level.rooms[0];
     const scene = await Scene.create({

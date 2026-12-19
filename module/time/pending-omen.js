@@ -77,7 +77,7 @@ async function entriesOf(from)
     const { settlementTable, settlementDie } = await import("../settlement/settlement-encounters.js");
     const journal = from.journal ? await fromUuid(from.journal) : null;
     const table = await settlementTable();
-    return table ? settlementEntries([...table.results].map(r => ({ range: r.range, text: r.text })), settlementDie(journal?.getFlag("vaarn", "settlementEncounter"))) : [];
+    return table ? settlementEntries([...table.results].map(r => ({ range: r.range, text: resultText(r) })), settlementDie(journal?.getFlag("vaarn", "settlementEncounter"))) : [];
   }
   const page = from?.page ? await fromUuid(from.page) : null;
   if(!page) return [];

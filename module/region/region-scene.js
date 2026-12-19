@@ -149,7 +149,7 @@ async function makeMarkers(W, s, dir, icons)
 export async function ensureMarkers(pairs, s, dir, icons)
 {
   icons ??= await loadRegionIcons();
-  const have = new Set((await FilePicker.browse("data", dir)).files.map(x => x.split("/").pop()));
+  const have = new Set((await filePicker().browse("data", dir)).files.map(x => x.split("/").pop()));
   const size = markerSize(s), need = new Map();
   for(const [type, ls] of pairs) { const name = markerFile(type, ls, s); if(!have.has(name)) need.set(name, [type, ls]); }
   for(const [name, [type, landscape]] of need)
@@ -158,7 +158,7 @@ export async function ensureMarkers(pairs, s, dir, icons)
     c.width = c.height = size;
     paintMarker(c.getContext("2d"), { x: size / 2, y: size / 2 }, s, type, tintOf(landscape), icons);
     const blob = await new Promise(resolve => c.toBlob(resolve, "image/webp", 0.95));
-    const up = await FilePicker.upload("data", dir, new File([blob], name, { type: "image/webp" }), {}, { notify: false });
+    const up = await filePicker().upload("data", dir, new File([blob], name, { type: "image/webp" }), {}, { notify: false });
     if(!up?.path) throw new Error(`The ${type} marker did not upload.`);
   }
 }
@@ -166,16 +166,16 @@ export async function ensureMarkers(pairs, s, dir, icons)
 export async function markerDirectory()
 {
   const dir = `${await mapDirectory()}/markers`;
-  const parent = await FilePicker.browse("data", MAP_DIR());
-  if(!parent.dirs.includes(dir)) await FilePicker.createDirectory("data", dir);
+  const parent = await filePicker().browse("data", MAP_DIR());
+  if(!parent.dirs.includes(dir)) await filePicker().createDirectory("data", dir);
   return dir;
 }
 
 async function mapDirectory()
 {
   const dir = MAP_DIR();
-  const world = await FilePicker.browse("data", `worlds/${game.world.id}`);
-  if(!world.dirs.includes(dir)) await FilePicker.createDirectory("data", dir);
+  const world = await filePicker().browse("data", `worlds/${game.world.id}`);
+  if(!world.dirs.includes(dir)) await filePicker().createDirectory("data", dir);
   return dir;
 }
 
@@ -207,7 +207,7 @@ export async function makeRegionScene(journal)
   paintRegion(canvas.getContext("2d"), W, g.view, { w: g.width, h: g.height }, { routes: false, labels: false, grid: false, locations: "plain", icons, dpr: 1 });
   const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.9));
   const file = new File([blob], `${slug(journal.name)}-${journal.id}-${Date.now()}.webp`, { type: "image/webp" });
-  const upload = await FilePicker.upload("data", await mapDirectory(), file, {}, { notify: false });
+  const upload = await filePicker().upload("data", await mapDirectory(), file, {}, { notify: false });
   if(!upload?.path) throw new Error("The region's map did not upload.");
 
   let folder = game.folders.find(x => x.name === SCENE_FOLDER && x.type === "Scene");

@@ -106,7 +106,7 @@ export function registerActivityOnDraws()
         // a card rolled on a smaller die (a settlement's Overview, Settlement Encounter Roll) rolls its second on it too
         const die = Number(message.getFlag("vaarn", "encounterDie")) || null;
         const r = (await table.roll(die ? { roll: new Roll(`1d${die}`) } : {})).results[0];
-        const text = String(r?.getChatText?.() ?? r?.text ?? "").replace(/<[^>]+>/g, "").trim();
+        const text = String(r ? resultChatText(r) : "").replace(/<[^>]+>/g, "").trim();
         if(text)
         {
           // every creature it names, each from its own pack (Book Encounter Table Spawn, 2026-10-12)

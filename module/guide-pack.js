@@ -39,7 +39,7 @@ export async function readGuidePages(dir)
 {
   let listing;
   // A directory with no chapters yet is not an error - it has nothing to sync.
-  try { listing = await FilePicker.browse("data", dir); }
+  try { listing = await filePicker().browse("data", dir); }
   catch(err) { return []; }
   const paths = (listing?.files ?? []).map(f => decodeURIComponent(String(f))).filter(f => f.endsWith(".html"));
   const out = [];

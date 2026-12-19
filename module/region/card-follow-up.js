@@ -86,7 +86,8 @@ export function registerCardFollowUps()
     const source = cardSource(message);
     if(!source || html.find(".vaarn-card-follow-ups").length) return;
     // a drawn table's own result text, not the table's description that the card also shows
-    const text = html.find(".result-text").text() || $(`<div>${message.content}</div>`).text();
+    // (.result-text up to v12; from v13 each result's .description inside .table-results)
+    const text = html.find(".result-text, .table-results .description").text() || $(`<div>${message.content}</div>`).text();
     const found = cardFollowUps(source, { html: message.content, text });
     if(!found.length) return;
     const box = $(`<div class="vaarn-trap-card vaarn-vault-controls vaarn-card-follow-ups"><p style="margin:0 0 4px"><b>Follow-up rolls</b></p></div>`);

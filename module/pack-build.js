@@ -53,6 +53,7 @@ import { makeFolderResolver, buildDescription, desiredResults } from "./actor/ro
 import { buildPackItems } from "./item/pack-items.js";
 import { MUSIC_PLAYLIST } from "./music-data.js";
 import { stableId, withStableIds, contentHash } from "./stable-id.js";
+import { filePicker } from "./compat.js";
 
 const BESTIARY_PACK = "vaarn.bestiary";
 const PETS_PACK = "vaarn.pets";
@@ -325,7 +326,7 @@ const MACRO_ICON = "icons/svg/dice-target.svg";
 /** The shipped macro files as { file, name, command }, read fresh from disk. */
 export async function readShippedMacros()
 {
-  const listing = await FilePicker.browse("data", MACRO_DIR);
+  const listing = await filePicker().browse("data", MACRO_DIR);
   const paths = (listing?.files ?? []).map(f => decodeURIComponent(String(f))).filter(f => f.endsWith(".js"));
   const out = [];
   for(const path of paths)

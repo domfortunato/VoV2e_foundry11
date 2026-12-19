@@ -16,6 +16,8 @@
  * copy FROM.
  */
 
+import { resultTextData } from "../compat.js";
+
 /**
  * Resolve a slash-separated folder path to a Folder document, creating any
  * missing level. Pass a pack collection id to build inside a compendium, or
@@ -119,7 +121,7 @@ export function desiredResults(entry)
 {
   return entry.results.map(r => ({
     type: CONST.TABLE_RESULT_TYPES.TEXT,
-    text: normText(r.text),
+    ...resultTextData(normText(r.text)),
     range: r.range,
     weight: 1
   }));

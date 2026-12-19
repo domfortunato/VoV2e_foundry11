@@ -234,7 +234,7 @@ export async function rollVigilance(dayId)
       disadvantage: !!spec.disadvantage,
       verdict: v.key
     } } }
-  }, { rollMode: CONST.DICE_ROLL_MODES.PUBLIC });
+  }, rollVisibility(false));
 
   return { total: roll.total, verdict: v.key };
 }

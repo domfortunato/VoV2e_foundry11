@@ -461,7 +461,7 @@ export async function applyLevelUp(actor, state)
     if(state.hp && !noLevelHP(actor))
     {
       const r = new Roll("1d8");
-      await r.evaluate();
+      await evaluateRoll(r);
       entry.hp = r.total;
       Object.assign(updates, maxHpChange(actor, { add: r.total }));
       lines.push(`<li>Maximum HP +${r.total} (1d8)${gmHP(actor, ` &rarr; ${updates["system.health.max"]}`)}</li>`);

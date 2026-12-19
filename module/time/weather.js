@@ -151,7 +151,7 @@ export async function rollDay()
   }
 
   const s = state();
-  const roll = await new Roll("1d6").evaluate();
+  const roll = await evaluateRoll(new Roll("1d6"));
   const d = roll.total - 1;
   const dir = DIRECTIONS[d];
   const to = step(s.q, s.r, d);

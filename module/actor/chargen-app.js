@@ -539,10 +539,12 @@ export class KnaveCharacterCreator extends Application
   /* Step 0 — Attributes                           */
   /* -------------------------------------------- */
 
-  _rollAttributes()
+  async _rollAttributes()
   {
-    this.state.abilities = ABILITY_KEYS.map((longKey, i) =>
-      ({ key: ABILITY_SHORT_KEY[longKey], name: ABILITIES[i], ...rollAbilityBonus() }));
+    const abilities = [];
+    for(const [i, longKey] of ABILITY_KEYS.entries())
+      abilities.push({ key: ABILITY_SHORT_KEY[longKey], name: ABILITIES[i], ...(await rollAbilityBonus()) });
+    this.state.abilities = abilities;
     this.state.swapSelected = [];
     this.state.hasSwapped = false;
 
@@ -580,7 +582,7 @@ export class KnaveCharacterCreator extends Application
   /* Step 1 — Ancestry                             */
   /* -------------------------------------------- */
 
-  _rollAncestry()
+  async _rollAncestry()
   {
     const checked = ANCESTRIES.filter(a => this.state.ancestryChecks[a]);
     if(!checked.length)
@@ -596,7 +598,7 @@ export class KnaveCharacterCreator extends Application
     else
     {
       const roll = new Roll(`1d${checked.length}`);
-      roll.evaluate({ async: false });
+      await evaluateRoll(roll);
       roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: `Ancestry roll (1 of ${checked.length} candidates)` });
       this.state.ancestry = checked[roll.total - 1];
     }
@@ -725,11 +727,11 @@ export class KnaveCharacterCreator extends Application
     this.render();
   }
 
-  _rollHP()
+  async _rollHP()
   {
     const isLithling = this.state.ancestry === "Lithling";
     const con = this.state.abilities.find(a => a.key === "con");
-    const { roll, formula } = rollStartingHP(this.state.ancestry);
+    const { roll, formula } = await rollStartingHP(this.state.ancestry);
     roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: isLithling ? `Lithling starting HP (${formula})` : `Starting HP (${formula})` });
 
     const max = roll.total;
@@ -818,10 +820,10 @@ export class KnaveCharacterCreator extends Application
   /* Step 5 — Boon                                 */
   /* -------------------------------------------- */
 
-  _rollBoon()
+  async _rollBoon()
   {
     const roll = new Roll("1d6");
-    roll.evaluate({ async: false });
+    await evaluateRoll(roll);
     roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: "Starting Boon roll (1d6)" });
     this.state.boonName = BOONS[roll.total - 1];
     this.state.boon = null;
@@ -1497,20 +1499,20 @@ export class KnaveCharacterCreator extends Application
  * Transplant rerolls STR, DEX and CON exactly as the wizard rolls them, rather
  * than carrying a second copy of the rule.
  */
-export function rollAbilityBonus()
+export async function rollAbilityBonus()
 {
   const roll = new Roll("3d6");
-  roll.evaluate({ async: false });
+  await evaluateRoll(roll);
   const values = roll.dice[0].results.map(r => r.result);
   return { bonus: Math.min(...values), dice: values };
 }
 
 /** Starting HP: 1d8, or a Lithling's 10d8 (Inevitable). Evaluated, not posted. */
-export function rollStartingHP(ancestry)
+export async function rollStartingHP(ancestry)
 {
   const formula = ancestry === "Lithling" ? "10d8" : "1d8";
   const roll = new Roll(formula);
-  roll.evaluate({ async: false });
+  await evaluateRoll(roll);
   return { roll, formula, max: roll.total };
 }
 

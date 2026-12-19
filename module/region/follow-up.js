@@ -14,6 +14,7 @@
  */
 
 import { FOLLOW_UPS, followUpLabel, pageFollowUps, SETTLEMENT_PAGE_TYPE } from "./follow-up-data.js";
+import { evaluateRoll } from "../compat.js";
 
 const rerender = page => page.parent?.sheet?.rendered ? page.parent.sheet.render(false) : page.sheet?.render(false);
 const MADE_HEAD = "<h3>Made here</h3>";
@@ -76,7 +77,7 @@ export async function makeDocs(f, { folder = null } = {})
     case "item":
     {
       const builders = await import("../item/loot-builders.js");
-      const n = f.count ? Math.max(1, (await new Roll(f.count).evaluate()).total) : 1;
+      const n = f.count ? Math.max(1, (await evaluateRoll(new Roll(f.count))).total) : 1;
       const data = [];
       for(let i = 0; i < n; i++) data.push(...await builders[f.builder]());
       const items = await getDocumentClass("Item").createDocuments(data);

@@ -27,6 +27,7 @@ import { buildCreatureDoc } from "./bestiary-build.js";
 import { ANCESTRY_CREATURE_TYPES } from "./chargen-data.js";
 import { setOwner } from "./companion.js";
 import { egoOf, levelLimitCheck, confirmOverLevelLimit } from "./companion-limit.js";
+import { evaluateRoll } from "../compat.js";
 
 export const HIRELING_KINDS = {
   follower:  { rows: FOLLOWER_ROWS,  label: "Follower",  folder: "Generated Followers" },
@@ -64,12 +65,12 @@ export async function rollHireling(kind, ego)
   const rolls = {};
   const pick = async (col) =>
   {
-    const r = await new Roll("1d20 + @ego", { ego }).evaluate({ async: true });
+    const r = await evaluateRoll(new Roll("1d20 + @ego", { ego }));
     rolls[col] = r.total;
     return rows[rowIndexFor(r.total)];
   };
   // Name is a flat d30 (Matt, 2026-09-06): every name stays reachable.
-  const nameRoll = await new Roll("1d30").evaluate({ async: true });
+  const nameRoll = await evaluateRoll(new Roll("1d30"));
   rolls.name = nameRoll.total;
 
   return {

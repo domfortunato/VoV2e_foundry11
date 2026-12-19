@@ -51,6 +51,7 @@ import { applyHeal, healWound, stacksOf, countOf, spendOne } from "./rest.js";
 import { blocksHealing } from "./deprived.js";
 import { gmHP } from "./hidden-hp.js";
 import { restProofReason } from "./named-wound.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * The Item name chargen-app.js creates and this file spends. A constant for
@@ -120,7 +121,7 @@ export async function repair(actor)
 
     const con  = actor.system.abilities.con.effective;
     const roll = new Roll(`1d8 + ${con}`);
-    await roll.evaluate({ async: true });
+    await evaluateRoll(roll);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: "<b>Repairs</b> — an hour's work and one Synth Part, for d8 + CON"

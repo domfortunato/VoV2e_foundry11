@@ -232,19 +232,19 @@ export function egoEngineRefusal(actor)
  * the name, the personality spark, the Mystic Gifts. Nothing else - no gear,
  * no implants, no wounds, no XP.
  */
-export function transplantData(dead)
+export async function transplantData(dead)
 {
   const rolled = {};
   const abilities = {};
   for(const key of ["str", "dex", "con"])
   {
-    rolled[key] = rollAbilityBonus();
+    rolled[key] = await rollAbilityBonus();
     abilities[key] = { value: rolled[key].bonus, max: 10, woundDamage: 0 };
   }
   for(const key of ["int", "psy", "ego"])
     abilities[key] = { value: Number(dead.system.abilities?.[key]?.value ?? 0), max: 10, woundDamage: 0 };
 
-  const hp = rollStartingHP("Synth");
+  const hp = await rollStartingHP("Synth");
 
   const tables = SPARK_TABLES["Synth"];
   const appearance = tables.appearance;
@@ -292,7 +292,7 @@ async function egoEngineTransplant(dead)
   const why = egoEngineRefusal(dead);
   if(why) { ui.notifications?.warn(why); await card(dead, `Ego-Engine Transplant: refused`, `<p>${esc(why)}</p>`); return { route: "egoEngine", refused: why }; }
 
-  const t = transplantData(dead);
+  const t = await transplantData(dead);
   const actor = await Actor.create(t.doc);
   await writeAncestryReminders(actor, ANCESTRY_GM_REMINDERS["Synth"]);
 

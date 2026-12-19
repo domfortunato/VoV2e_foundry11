@@ -53,6 +53,7 @@ import { AFFLICTIONS } from "../actor/affliction-data.js";
 import { entriesOf } from "../time/effect-board.js";
 import { afflictionOverTimeOf } from "../item/affliction-effects.js";
 import { dealDamage } from "../effects/deal.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * Every failed-save consequence this actor is currently carrying that watches
@@ -93,7 +94,7 @@ export async function onSaveResolved(actor, ability, verdict)
     if(spec.damage)
     {
       const roll = new Roll(spec.damage);
-      await roll.evaluate({ async: true });
+      await evaluateRoll(roll);
       amount = roll.total;
       await roll.toMessage({
         speaker: ChatMessage.getSpeaker({ actor }),

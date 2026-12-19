@@ -63,6 +63,7 @@ import { rollEvilTwins } from "./curse.js";
 import { bringDailyYields } from "./daily-yield.js";
 import { spoilPerishables } from "./perishable.js";
 import { announceWithering } from "../actor/bestiary-spawn.js";
+import { evaluateRoll, onRenderChatMessage, rollVisibility } from "../compat.js";
 
 const SCOPE = "vaarn";
 
@@ -217,7 +218,7 @@ export async function rollVigilance(dayId)
 
   const formula = spec.disadvantage ? VIGIL_DICE.disadvantage : VIGIL_DICE.plain;
   const roll = new Roll(formula);
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   const v = vigilanceVerdict(roll.total);
 
   // Roll mode and never `whisper`: Roll#toMessage ends in applyRollMode, which

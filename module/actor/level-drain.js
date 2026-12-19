@@ -4,6 +4,7 @@ import { maxHpChange } from "../effects/max-hp.js";
 import { creatureFlagsOf } from "../item/creature-effects.js";
 // Level Drain Without a Ledger (RULED 2026-10-09): the book's drain and the NPC's.
 import { ledgerComplete, entriesAbove, drainedAbilities, npcAbilityValue, NPC_HP_PER_LEVEL, restoreOrder } from "./level-drain-rules.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * CREATURE-DRIVEN LEVEL DRAIN
@@ -119,7 +120,7 @@ async function drainByTheBook({ drainer, victim, levels, reason })
   {
     const level = Number(victim.system.level.value);
     if(level <= 1) { refused = true; break; }
-    const roll = await new Roll("1d8").evaluate({ async: true });
+    const roll = await evaluateRoll(new Roll("1d8"));
     const picks = drainedAbilities(victim.system.abilities);
     const oldMax = Number(victim.system.health.max ?? 0);
     const updates = { "system.level.value": level - 1, ...maxHpChange(victim, { add: -roll.total, floor: 1 }) };

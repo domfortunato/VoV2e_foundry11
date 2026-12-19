@@ -40,6 +40,7 @@ import { usesLeft } from "../actor/daily-pool.js";
 import { isBroken } from "../item/broken.js";
 import { displayNameOf } from "../item/display-name.js";
 import { isUnidentified, publicNameOf } from "../item/identification.js";
+import { evaluateRoll } from "../compat.js";
 
 /** The verbs a use says to its targets and leaves to the table (Widening chunk 3d, RULED 2026-10-09). */
 const SAY_VERBS = new Set(["teleport", "forced-move", "reveal", "conceal"]);
@@ -150,7 +151,7 @@ export async function runUse(actor, item, sentence, ctx = {})
   if (plan.costDie)
   {
     const costRoll = new Roll(plan.costDie);
-    costRoll.evaluate({ async: false });
+    await evaluateRoll(costRoll);
     await costRoll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `<b>${item.name}</b> — HP cost` });
     const current = actor.system.health.value;
     actor.sheet._resolveHPChange(actor, current, current - costRoll.total);
@@ -165,9 +166,9 @@ export async function runUse(actor, item, sentence, ctx = {})
     const { formula, missing } = fillFormula(expr, { cost: plan.costDie, abilities });
     if (missing.length) { ui.notifications.warn(`${item.name}: no value for ${missing.join(", ")}.`); return { refused: "missing value" }; }
     const roll = new Roll(formula);
-    roll.evaluate({ async: false });
+    await evaluateRoll(roll);
     const low = new Roll(formula);
-    low.evaluate({ async: false, minimize: true });
+    await evaluateRoll(low, { minimize: true });
     const labels = plan.options.filter(o => o.expr === expr).map(o => o.label);
     const what = plan.options.length > 1 && labels.length === plan.options.length ? "effect" : labels.join(" or ");
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -268,7 +269,7 @@ export async function runUse(actor, item, sentence, ctx = {})
       const stepsOf = v => { const { formula, missing } = fillFormula(String(v ?? "@psy"), { cost: plan.costDie, abilities }); return missing.length ? 1 : Math.max(1, Number(formula) || 0); };
       if (option.verb === "modify")
       {
-        const resolved = await resolveStatAmount(option.params, { cost: plan.costDie, abilities, roll: async f => (await new Roll(f).evaluate({ async: true })).total });
+        const resolved = await resolveStatAmount(option.params, { cost: plan.costDie, abilities, roll: async f => (await evaluateRoll(new Roll(f))).total });
         cardOptions.push({ verb: "armour-damage", amount: Math.abs(Number(String(resolved.amount).replace(/^\+/, "")) || 0), min: 0, label: option.label });
       }
       else if (option.verb === "damage")
@@ -309,7 +310,7 @@ export async function runUse(actor, item, sentence, ctx = {})
         // The dice shown in chat, as a damage roll is (Group 618: a +4 with no roll to read).
         const rollShown = async f =>
         {
-          const r = await new Roll(f).evaluate({ async: true });
+          const r = await evaluateRoll(new Roll(f));
           await r.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `<b>${item.name}</b> — ${option.label} (${readableFormula(String(option.params.amount).replace(/^[+-]/, ""), plan.costDie)})` });
           return r.total;
         };
@@ -321,7 +322,7 @@ export async function runUse(actor, item, sentence, ctx = {})
       // A dice span (the Dopplegun's d6 rounds, the Phase Cape's d4) rolled now, as the
       // apply card always rolled it (Implants, Exotica and Figments chunk 3b).
       if (!Number.isFinite(spec.rounds) && option.clock.amount)
-        spec.rounds = (await new Roll(String(option.clock.amount)).evaluate({ async: true })).total;
+        spec.rounds = (await evaluateRoll(new Roll(String(option.clock.amount)))).total;
       // A stat change (Widening chunk 3b, RULED 2026-10-09): applied at once on
       // the user, a card with Apply on a target - by the target, not a stored mode.
       const mode = ["modify", "auto-hit", "ignore-armour", "grant-attack", "bestow"].includes(option.verb) ? (plan.target === "self" ? "auto" : "card") : option.mode;

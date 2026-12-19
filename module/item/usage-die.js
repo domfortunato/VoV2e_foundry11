@@ -17,6 +17,7 @@
 
 import { itemForbids } from "./weapon-tags.js";
 import { usageDieOf } from "../effects/item-stats.js";
+import { evaluateRoll } from "../compat.js";
 export const USAGE_DIE_CHAIN = ["d20", "d12", "d10", "d8", "d6", "d4"];
 
 function dieSize(die)
@@ -80,7 +81,7 @@ export async function rollUsageDie(item, actor)
   if(!die || die === "expended") return null;
 
   const roll = new Roll(`1${die}`);
-  roll.evaluate({async: false});
+  await evaluateRoll(roll);
 
   const depleted = roll.total <= 2;
   const newDie = depleted ? downgradeDie(die) : die;

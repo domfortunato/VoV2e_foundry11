@@ -30,6 +30,7 @@ import { hasAnyCreatureType } from "../item/attack-properties.js";
 import { heal } from "../effects/heal.js";
 import { gmHP } from "./hidden-hp.js";
 import { creatureFlagsOf } from "../item/creature-effects.js";
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 const REQUEST_FLAG = "healingFieldRequest";
@@ -139,7 +140,7 @@ export async function healTargets(fieldActor, item)
       lines.push(`<b>${target.name}</b> is not ${spec.targets.join(" or ")} and is unaffected.`);
       continue;
     }
-    const roll = await new Roll(spec.dice).evaluate();
+    const roll = await evaluateRoll(new Roll(spec.dice));
     const line = await applyHeal(target, roll.total, `the <b>${fieldActor.name}</b>`);
     if (line) lines.push(`<b>${target.name}</b> rolls ${roll.total} and ${line}`);
   }

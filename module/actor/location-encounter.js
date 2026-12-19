@@ -14,6 +14,7 @@
 import { currentEnvironment } from "../time/exploration-clock.js";
 import { partyLocation } from "../vault/vault-encounters.js";
 import { partySection, rollSection } from "../region/region-encounters.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * Roll the party's current encounter table. Resolves to
@@ -29,7 +30,7 @@ export async function rollPartyLocationEncounter()
     if(!loc) return null;
     const entries = loc.page.getFlag("vaarn", "vaultEncounters")?.entries ?? [];
     if(!entries.length) return null;
-    const roll = await new Roll(`1d${entries.length}`).evaluate();
+    const roll = await evaluateRoll(new Roll(`1d${entries.length}`));
     const e = entries[roll.total - 1];
     return { where: `${loc.vault}, level ${loc.level}`, text: e.name, creature: e.name, total: roll.total, die: entries.length };
   }
@@ -46,7 +47,7 @@ export async function rollPartyLocationEncounter()
     const { partySettlementEntries } = await import("../settlement/settlement-clock.js");
     const { loc, entries, name } = await partySettlementEntries();
     if(!loc || !entries.length) return null;
-    const roll = await new Roll(`1d${entries.length}`).evaluate();
+    const roll = await evaluateRoll(new Roll(`1d${entries.length}`));
     const e = entries[roll.total - 1];
     return { where: name, text: e.text, creature: e.creature, total: roll.total, die: entries.length };
   }

@@ -17,6 +17,7 @@
 
 import { cardFollowUps, followUpLabel } from "./follow-up-data.js";
 import { DOC_KINDS, makeDocs } from "./follow-up.js";
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 const whisperGM = () => ChatMessage.getWhisperRecipients("GM").map(u => u.id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -61,7 +62,7 @@ async function makeForCard(r)
     // "roll d10 on the Wounds table": the d10 is the depth below 0 HP; Biological and Synthetic both shown, since
     // the card does not know who caroused
     const { BIOLOGICAL_WOUNDS, SYNTHETIC_WOUNDS, getWound } = await import("../actor/wounds-data.js");
-    const roll = await new Roll("1d10").evaluate();
+    const roll = await evaluateRoll(new Roll("1d10"));
     const line = (kind, table) => { const w = getWound(table, -roll.total); return w ? `<p><b>${kind}:</b> ${esc(w.name)} - ${esc(w.effect)}</p>` : ""; };
     return post(from, `<p>d10 = <b>${roll.total}</b> (the Wound at -${roll.total} HP). Apply it to the character who caroused:</p>`
       + line("Biological", BIOLOGICAL_WOUNDS) + line("Synthetic", SYNTHETIC_WOUNDS));
@@ -70,7 +71,7 @@ async function makeForCard(r)
   {
     const { ROLLTABLES } = await import("../actor/rolltable-data.js");
     const t = ROLLTABLES.find(x => x.name === "Gleam Test Table");
-    const roll = await new Roll("1d20").evaluate();
+    const roll = await evaluateRoll(new Roll("1d20"));
     const at = n => t.results.find(x => n >= x.range[0] && n <= x.range[1])?.text ?? "";
     return post(from, `<p>d20 = <b>${roll.total}</b>. Add the character's Gleam and read the Gleam Test Table at that total; `
       + `at ${roll.total} alone it reads:</p><p>${esc(at(roll.total))}</p>`);

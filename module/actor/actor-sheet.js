@@ -727,7 +727,7 @@ export class KnaveActorSheet extends ActorSheetV1
       // The character's own unconditional rules - Extra Head's ADV, Small
       // Stature's DIS (save-notes.js, Shared Pipelines chunk 7, RULED 2026-10-05).
       const own = saveModifierSources(this.actor, ability);
-      const roll = this._onAbility_Clicked(ability, ev, encDis || statDis || own.dis.length > 0, own.adv.length > 0);
+      const roll = await this._onAbility_Clicked(ability, ev, encDis || statDis || own.dis.length > 0, own.adv.length > 0);
       // Item 14: Save-button notes only apply to a direct button click, not
       // to _onAbility_Clicked's internal reuse for weapon attack rolls
       // (STR/DEX) — those are attack rolls, not Saves.
@@ -1217,7 +1217,7 @@ export class KnaveActorSheet extends ActorSheetV1
       // `loyal` and `removesItem` (2026-10-04, RULED by Matt): a Lizard
       // Rancher's Tame War Lizard is placed once, loyal to its owner, and the
       // Item that placed it goes - the Broodling Broth's shape.
-      const roll = await new Roll(spec.dice).evaluate({ async: true });
+      const roll = await evaluateRoll(new Roll(spec.dice));
       const spawned = await spawnBeside(this.actor, spec.creature, roll.total, { loyal: !!spec.loyal });
       if(!spawned) return ui.notifications.warn(`"${spec.creature}" is not in the Bestiary compendium.`);
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -1270,7 +1270,7 @@ export class KnaveActorSheet extends ActorSheetV1
       const item = this.actor.items.get(li.data('itemId'));
       const spec = creatureFlagsOf(item).cloneSelf;
       if(!spec) return;
-      const n = (await new Roll(spec.dice).evaluate({ async: true })).total;
+      const n = (await evaluateRoll(new Roll(spec.dice))).total;
       const { cloneSelfBeside } = await import("./bestiary-spawn.js");
       const made = await cloneSelfBeside(this.actor, n, { hp: spec.hp ?? null, dropItemId: item.id });
       await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -1600,7 +1600,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * Anything the code cannot evaluate is `gm`, which posts the book's own
    * wording and rolls nothing.
    */
-  _onMoraleCheck(event)
+  async _onMoraleCheck(event)
   {
     event.preventDefault();
 
@@ -1624,7 +1624,7 @@ export class KnaveActorSheet extends ActorSheetV1
     // A Morale Save is a Save (RULED 2026-09-24, Matt, on Doom Song).
     const moraleDis = saveDisSources(this.actor, "morale");
     const r = new Roll(`${moraleDis.length ? "2d20kl1" : "1d20"}+${morale.value ?? 0}`);
-    r.evaluate({async: false});
+    await evaluateRoll(r);
 
     const outcome = r.total < MORALE_TARGET
       ? '<span class="knave-ability-crit knave-ability-critFailure">Flees, hides or parleys</span>'
@@ -1674,7 +1674,7 @@ export class KnaveActorSheet extends ActorSheetV1
 
     const target = toxSaveTarget(die);
     const [ownDis, ownAdv] = this._ownSaveMods("con");
-    const roll = this._onAbility_Clicked("con", event, ownDis, mods.advantage || ownAdv);
+    const roll = await this._onAbility_Clicked("con", event, ownDis, mods.advantage || ownAdv);
     // dice[0].total is the KEPT die under ADV/DIS, which is what Saving
     // Throws.md's natural-20 clause is about — the same value the crit
     // labelling in _rollD20 reads.
@@ -1722,7 +1722,7 @@ export class KnaveActorSheet extends ActorSheetV1
     const actor = this.actor;
     const mods = fleeModifiers(actor);
     const roll = new Roll(fleeFormula(mods));
-    roll.evaluate({async: false});
+    await evaluateRoll(roll);
     const jinxed = applyJinx(actor, roll);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
@@ -1758,7 +1758,7 @@ export class KnaveActorSheet extends ActorSheetV1
     }
 
     const roll = new Roll(`1${die}`);
-    roll.evaluate({async: false});
+    await evaluateRoll(roll);
 
     const depleted = roll.total <= 2;
     const next = depleted ? stepDownToxinDie(die) : die;
@@ -1801,7 +1801,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * a save an item already grants ADV on still nets a plain roll, exactly as
    * Saving Throws.md says sources of ADV and DIS should behave.
    */
-  _rollD20(score, name, event, forceDis = false, forceAdv = false)
+  async _rollD20(score, name, event, forceDis = false, forceAdv = false)
   {
     // THE BOARD'S DIS ON EVERY SAVE AND TO-HIT (the Doomsinger's Doom Song,
     // RULED 2026-09-24): every roll through here is one or the other, so it is
@@ -1824,7 +1824,7 @@ export class KnaveActorSheet extends ActorSheetV1
     }
 
     let r = new Roll(formula);
-    r.evaluate({async: false});
+    await evaluateRoll(r);
 
     // Quantum Daemon Debt: Jinxed. THE sheet's roll creator, which is why the
     // jinx is applied here and nowhere else on the sheet — every save, attack,
@@ -1858,17 +1858,17 @@ export class KnaveActorSheet extends ActorSheetV1
     return true;
   }
 
-  _sporeDepletionSave(item)
+  async _sporeDepletionSave(item)
   {
     const actor = this.actor;
-    const roll = this._rollD20(actor.system.abilities.con.effective, `${item.name} — CON Save to keep its spores`, null, ...this._ownSaveMods("con"));
+    const roll = await this._rollD20(actor.system.abilities.con.effective, `${item.name} — CON Save to keep its spores`, null, ...this._ownSaveMods("con"));
     const { passed } = resolveSave(roll.total, roll.dice[0].total, SAVE_TARGET);
     if(passed) return;
     actor.update({ "system.sporeLockout": true });
     this._postWoundMsg(actor, `fails its CON Save — no more spores can be expelled without a Long Rest.`);
   }
 
-  _onItemRoll(item, eventTarget, event)
+  async _onItemRoll(item, eventTarget, event)
   {
     // A damage add-on is REFERENCE ONLY (Matt's Q5 ruling 2026-09-07): the Item
     // stays on the sheet and stays visible, but neither of its roll icons does
@@ -1905,7 +1905,7 @@ export class KnaveActorSheet extends ActorSheetV1
         // The questions before the roll (Weapon Tags chunk 4): Flaming's
         // underwater and submerged, Heat-Seeking's warm-blooded. Nothing to ask
         // resolves at once.
-        return void this._attackQuestions(item).then(asked =>
+        return void this._attackQuestions(item).then(async asked =>
         {
           if(asked.stop) return;
           if(item.flags?.vaarn?.stagedBy)
@@ -1916,16 +1916,16 @@ export class KnaveActorSheet extends ActorSheetV1
           // A target that makes this attack roll at DIS - the Ickbulb's smear,
           // Vantablossom (To-Hit Resolution Override wiring, 2026-09-25).
           const tDis = targetDisadvantage(item, Array.from(game.user?.targets ?? []).map(t => t.actor), hasStatefulCondition);
-          const roll = this._onAbility_Clicked(this._toHitAbilityKey(item), event, blindDis || tDis.force || asked.bodyDis.length > 0,
+          const roll = await this._onAbility_Clicked(this._toHitAbilityKey(item), event, blindDis || tDis.force || asked.bodyDis.length > 0,
             advVs.length > 0 || asked.bodyAdv.length > 0);
-          this._checkWeaponCrit(item, roll);
+          await this._checkWeaponCrit(item, roll);
           // An Exotica weapon's usage die rolls on every use (10.3.3) - each
           // stab of Philosopher's Dirk (2026-09-22). A spent one is removed
           // after its damage click, or on the next attempt if this one missed,
           // so the hit it just made can still land.
-          if(item.flags?.vaarn?.exotica && usageDieOf(item).die) rollUsageDie(item, this.actor);
+          if(item.flags?.vaarn?.exotica && usageDieOf(item).die) await rollUsageDie(item, this.actor);
 
-          this._checkToHitTargets(roll, item, asked);
+          await this._checkToHitTargets(roll, item, asked);
           this._checkTooHotToHold(item);
           this._postRollNotes(this.actor, [...advVs, ...this._bodyAttackNotes(asked), ...this._toHitNotes(item), ...this._ignoreArmourNotes(item), ...tDis.notes, ...this._attackNotes(), ...this._tagNotes(item, TO_HIT_NOTES), ...this._stormNotes(item), ...this._followUpNotes(item)]);
           // A condition the weapon inflicts - a creature attack's declared
@@ -1933,7 +1933,7 @@ export class KnaveActorSheet extends ActorSheetV1
           // longer posts here: since 2026-09-24 its save card follows each HIT,
           // and a failed roll puts the condition on (_checkToHitTargets).
           this._postConditionCards(creatureFlagsOf(item).applies ?? [], item.name);
-          if(creatureAttackOf(item).sporeDepletion) this._sporeDepletionSave(item);
+          if(creatureAttackOf(item).sporeDepletion) await this._sporeDepletionSave(item);
         }).catch(err => console.error("Vaarn | attack:", err));
       }
       else if(item.type === "weaponRanged" && !this._itemIsBroken(item) && !this._itemIsSuppressed(item) && !this._itemIsUnequipped(item))
@@ -2018,7 +2018,7 @@ export class KnaveActorSheet extends ActorSheetV1
       const addOns = collectDamageAddOns(this.actor, item);
       const rolledFormula = [formula, ...addOns.map(a => a.def.dice)].join("+");
       let r = new Roll(rolledFormula, valueRead.data);
-      r.evaluate({async: false});
+      await evaluateRoll(r);
 
       // Read the add-on dice back POSITIONALLY, from the end. Each add-on
       // contributes exactly one normalised `NdX` term and they were appended
@@ -2388,7 +2388,7 @@ export class KnaveActorSheet extends ActorSheetV1
       return this._postWoundMsg(this.actor, `<b>${item.name}</b>: no target is selected, so no maximum HP was lost.`);
     for(const target of targets)
     {
-      const roll = await new Roll(spec.dice).evaluate();
+      const roll = await evaluateRoll(new Roll(spec.dice));
       // The max HP verb (Shared Pipelines chunk 5): a loss, floored at 0, clamps current.
       const change = maxHpChange(target, { add: -roll.total });
       const newMax = change["system.health.max"];
@@ -2420,7 +2420,7 @@ export class KnaveActorSheet extends ActorSheetV1
       return this._postWoundMsg(this.actor, `<b>${item.name}</b>: no target is selected, so no temporary HP was added.`);
     for(const target of targets)
     {
-      const roll = await new Roll(spec.dice).evaluate();
+      const roll = await evaluateRoll(new Roll(spec.dice));
       const pool = tempHpOf(target) + roll.total;
       const max = Number(target.system.health.max) || 0;
       await target.update({ [TEMP_HP_FIELD]: pool });
@@ -2447,7 +2447,7 @@ export class KnaveActorSheet extends ActorSheetV1
     const dice = creatureAttackOf(item).woundRoll;
     if(target.type !== "character")
       return this._postWoundMsg(target, `<b>${item.name}</b> would roll ${dice} on the Wounds table, but creatures do not suffer Wounds.`);
-    const r = (await new Roll(dice).evaluate({ async: true })).total;
+    const r = (await evaluateRoll(new Roll(dice))).total;
     await this._postWoundMsg(target, `<b>${item.name}</b>: a Wound (${dice} = ${r}, the -${r} HP row).`);
     return this._applyWound(target, -r, 0, { setHP: false });
   }
@@ -2457,7 +2457,7 @@ export class KnaveActorSheet extends ActorSheetV1
   {
     if(!target) return;
     const { itemAtSlot } = await import("./item-slots.js");
-    const roll = await new Roll(creatureAttackOf(item).destroyItemRoll).evaluate({ async: true });
+    const roll = await evaluateRoll(new Roll(creatureAttackOf(item).destroyItemRoll));
     const hit = itemAtSlot(target.items, roll.total);
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
       whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id),
@@ -2561,7 +2561,7 @@ export class KnaveActorSheet extends ActorSheetV1
     {
       const actor = token.actor;
       if(!actor) continue;
-      const loss = fixed + (lossDice ? (await new Roll(lossDice).evaluate({ async: true })).total : 0);
+      const loss = fixed + (lossDice ? (await evaluateRoll(new Roll(lossDice))).total : 0);
       const undamaged = Number(actor.system?.armor?.value ?? 0);
       const already = Math.max(0, Number(actor.system?.armor?.damage) || 0);
       const effective = Number(actor.system?.armor?.effective ?? undamaged);
@@ -2677,7 +2677,7 @@ export class KnaveActorSheet extends ActorSheetV1
     for(const spec of specs.filter(s => s.fade))
     {
       const roll = new Roll(spec.dice ?? String(spec.flat));
-      await roll.evaluate({async: true});
+      await evaluateRoll(roll);
       const label = String(spec.ability).toUpperCase();
       await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                              flavor: `<b>${spec.source}</b> — ${spec.dice ?? spec.flat} ${label} lost` });
@@ -2745,7 +2745,7 @@ export class KnaveActorSheet extends ActorSheetV1
         : targets;
       if(targets.length && !eligible.length) continue;
       const roll = new Roll(spec.dice ?? String(spec.flat));
-      roll.evaluate({async: false});
+      await evaluateRoll(roll);
       if(spec.dice)
         await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                                flavor: `<b>${spec.source}</b> — ${spec.dice} ${label} damage` });
@@ -2850,7 +2850,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * fumble or a break, which is why this clears before the chain rather than
    * as its else.
    */
-  _checkWeaponCrit(item, roll)
+  async _checkWeaponCrit(item, roll)
   {
     let total = roll.dice[0].total;
     // UNERRING STRIKE (Gift Effect Library chunk 4c, RULED 2026-10-09): the
@@ -2874,7 +2874,15 @@ export class KnaveActorSheet extends ActorSheetV1
     // a natural-roll gate on an attack-roll sentence, read off the die.
     const fired = naturalRollSentences(item)
       .filter(s => (s.if ?? []).every(g => g.gate !== "natural-roll" || computeGate(g, { natural: total })));
-    if(fired.length) { this._weaponNat1(item, fired); return; }
+    if(fired.length)
+    {
+      // The explosion's dice are rolled and awaited here, so its card keeps its
+      // place straight after the d20. What follows it (a break, the weapon
+      // destroyed) is not awaited: the rest of the attack still reads the Item.
+      const boom = fired.find(s => s.do?.verb === "damage");
+      this._weaponNat1(item, fired, boom ? await evaluateRoll(new Roll(boom.do.dice)) : null);
+      return;
+    }
 
     if(total === 1)
     {
@@ -2912,7 +2920,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * from the item sheet whenever repairs are narratively done — no
    * automated repair-day timer.
    */
-  async _weaponNat1(item, fired = [])
+  async _weaponNat1(item, fired = [], explosion = null)
   {
     const say = content => ChatMessage.create({ user: game.user._id, speaker: ChatMessage.getSpeaker({ actor: this.actor }), content });
     // What each fired sentence would do to the weapon, and whether the weapon
@@ -2928,8 +2936,7 @@ export class KnaveActorSheet extends ActorSheetV1
 
     if(boom)
     {
-      const explosion = new Roll(boom.do.dice);
-      explosion.evaluate({async: false});
+      explosion ??= await evaluateRoll(new Roll(boom.do.dice));
       const exploded = states.some(s => s.do.by === "explode");
       const fate = destroy?.do.by === "explode" ? " — and is destroyed in the blast!"
         : exploded ? " — and holds together: nothing can destroy it." : "";
@@ -3100,11 +3107,11 @@ export class KnaveActorSheet extends ActorSheetV1
     // settled before the roll by _attackQuestions.
     const advVs = this._advantageVsNotes(item);
     const tDis = targetDisadvantage(item, Array.from(game.user?.targets ?? []).map(t => t.actor), hasStatefulCondition);
-    const roll = this._onAbility_Clicked(this._toHitAbilityKey(item), event, asked.bodyDis.length > 0 || tDis.force,
+    const roll = await this._onAbility_Clicked(this._toHitAbilityKey(item), event, asked.bodyDis.length > 0 || tDis.force,
       advVs.length > 0 || asked.bodyAdv.length > 0);
-    this._checkWeaponCrit(item, roll);
+    await this._checkWeaponCrit(item, roll);
 
-    this._checkToHitTargets(roll, item, asked);
+    await this._checkToHitTargets(roll, item, asked);
     this._postRollNotes(this.actor, [...advVs, ...this._bodyAttackNotes(asked), ...this._toHitNotes(item), ...this._ignoreArmourNotes(item), ...tDis.notes, ...this._attackNotes(), ...this._tagNotes(item, TO_HIT_NOTES), ...this._stormNotes(item), ...this._followUpNotes(item)]);
     // A condition the weapon inflicts - a creature attack's declared effect,
     // or a PC weapon's Entangling / Blinding tag (2026-09-16).
@@ -3344,7 +3351,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * any further equations until a Long Rest. A natural 1 also rolls a
    * Mishap. Per Hypergeometry.md.
    */
-  _onCodexRead(item, event)
+  async _onCodexRead(item, event)
   {
     const actor = this.actor;
 
@@ -3371,7 +3378,7 @@ export class KnaveActorSheet extends ActorSheetV1
     }
 
     const intBonus = actor.system.abilities.int.effective;
-    const roll = this._rollD20(intBonus, `Read ${item.name}`, event, ...this._ownSaveMods("int"));
+    const roll = await this._rollD20(intBonus, `Read ${item.name}`, event, ...this._ownSaveMods("int"));
     const natural = roll.dice[0].total;
     // Saving Throw Resolution Duplication (2026-09-13): resolved through the
     // one shared function rather than restating the nat-20 / nat-1 / exceed
@@ -3419,7 +3426,7 @@ export class KnaveActorSheet extends ActorSheetV1
     if(verdict.reason === "nat1")
     {
       const mishapRoll = new Roll("1d20");
-      mishapRoll.evaluate({async: false});
+      await evaluateRoll(mishapRoll);
       // The d20 picks the mishap from the table; what it does is its sentences (chunk 2a).
       const mishap = MISHAPS[mishapRoll.total - 1];
       const said = mishapOf(mishap.name);
@@ -3456,7 +3463,7 @@ export class KnaveActorSheet extends ActorSheetV1
   {
     const actor = this.actor;
     const { ability, dice } = boon.retainers.cost;
-    const roll = await new Roll(dice).evaluate({ async: true });
+    const roll = await evaluateRoll(new Roll(dice));
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }),
       flavor: `<b>${boon.name}</b> — ${ability.toUpperCase()} spent, one ${boon.retainers.creature} for each point` });
     const total = Number(actor.system.abilities?.[ability]?.woundDamage ?? 0) + roll.total;
@@ -3498,7 +3505,7 @@ export class KnaveActorSheet extends ActorSheetV1
       return;
     }
     const cost = new Roll(boon.grows.cost.hp);
-    cost.evaluate({async: false});
+    await evaluateRoll(cost);
     await cost.toMessage({speaker: ChatMessage.getSpeaker({actor}), flavor: `<b>${boon.name}</b> — HP spent growing a ${boon.grows.fruit.name}`});
     await actor.createEmbeddedDocuments("Item", [fruitItemData(boon, cost.total)]);
     const currentHP = actor.system.health.value;
@@ -3521,7 +3528,7 @@ export class KnaveActorSheet extends ActorSheetV1
   {
     if(blocksHealing(actor, gateLabel)) return;
     const roll = new Roll(formula);
-    roll.evaluate({async: false});
+    await evaluateRoll(roll);
     roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor });
     // The one heal path (Shared Pipelines chunk 3), ungated: gated above.
     const { gained, after, note } = await heal(actor, roll.total, { gate: false });
@@ -3563,7 +3570,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * - Bloomboons: the boon's table entry says what it does - a save, a hold,
    *   a growth, retainers - else it is resolved by hand.
    */
-  _ancestryOneOff(handler, item, event)
+  async _ancestryOneOff(handler, item, event)
   {
     const actor = this.actor;
     const variant = item.system.variant;
@@ -3577,7 +3584,7 @@ export class KnaveActorSheet extends ActorSheetV1
       if(!opponent)
         return ui.notifications.warn("Ambusher is an opposed PSY Save. Target the creature you are trying to ambush first.");
       const psy = actor.system.abilities.psy.effective;
-      const roll = this._rollD20(psy, "Ambusher — opposed PSY Save", event);
+      const roll = await this._rollD20(psy, "Ambusher — opposed PSY Save", event);
       const out = ambusherOutcome(roll.total, roll.dice[0].total, opponent);
       this._postWoundMsg(actor, out.text);
       return;
@@ -3588,7 +3595,7 @@ export class KnaveActorSheet extends ActorSheetV1
     {
       const machine = Array.from(game.user?.targets ?? [])[0]?.actor ?? null;
       const ego = actor.system.abilities.ego.effective;
-      const roll = this._rollD20(ego, "Inheritor — opposed EGO Save", event);
+      const roll = await this._rollD20(ego, "Inheritor — opposed EGO Save", event);
       const out = inheritorOutcome(roll.total, roll.dice[0].total, machine);
       this._postWoundMsg(actor, out.text);
       return;
@@ -3596,7 +3603,7 @@ export class KnaveActorSheet extends ActorSheetV1
     if(handler === "worm-wise")
     {
       const ego = actor.system.abilities.ego.effective;
-      const roll = this._rollD20(ego, "Worm Wise — EGO Save to charm the Sandworm", event);
+      const roll = await this._rollD20(ego, "Worm Wise — EGO Save to charm the Sandworm", event);
       const out = wormWiseOutcome(roll.total, roll.dice[0].total);
       this._postWoundMsg(actor, out.text);
       return;
@@ -3629,7 +3636,7 @@ export class KnaveActorSheet extends ActorSheetV1
       }
 
       const conBonus = actor.system.abilities.con.effective;
-      const roll = this._rollD20(conBonus, `Release ${variant || "Spores"}`, event, ...this._ownSaveMods("con"));
+      const roll = await this._rollD20(conBonus, `Release ${variant || "Spores"}`, event, ...this._ownSaveMods("con"));
       // Saving Throws.md's target, same as every other save in this sheet.
       const natural = roll.dice[0].total;
       // Saving Throw Resolution Duplication (2026-09-13), same shared resolver
@@ -3803,7 +3810,7 @@ export class KnaveActorSheet extends ActorSheetV1
     if(spec.prompt) this._postWoundMsg(actor, spec.prompt);
 
     const score = actor.system.abilities[spec.ability]?.effective ?? 0;
-    const roll = this._rollD20(score, `${spec.ability.toUpperCase()} Save — ${item.name}`, event, ...this._ownSaveMods(spec.ability));
+    const roll = await this._rollD20(score, `${spec.ability.toUpperCase()} Save — ${item.name}`, event, ...this._ownSaveMods(spec.ability));
     const verdict = resolveSave(roll.total, roll.dice[0].total, SAVE_TARGET);
 
     const report = await applySaveGated(actor, item, verdict);
@@ -3917,7 +3924,7 @@ export class KnaveActorSheet extends ActorSheetV1
         const granted = await grantAbility(actor, elixir);
         if(elixir.grants.span)
           await activateRoundEffect(item, {
-            rounds: this._resolveDurationToken(elixir.grants.span.amount),
+            rounds: await this._resolveDurationToken(elixir.grants.span.amount),
             unit: elixir.grants.span.unit,
             grantedItemId: granted.id
           });
@@ -4016,7 +4023,7 @@ export class KnaveActorSheet extends ActorSheetV1
   {
     const actor = this.actor;
     const roll = new Roll(spec.dice);
-    await roll.evaluate({ async: true });
+    await evaluateRoll(roll);
     const count = Math.max(0, roll.total);
     const spawned = await spawnBeside(actor, spec.creature, count, { loyal: !!spec.loyal });
     if(!spawned)
@@ -4350,7 +4357,7 @@ export class KnaveActorSheet extends ActorSheetV1
       // id, and the card names every Item.
       if(granting) granted = await grantAbilities(actor, granting);
       await activateRoundEffect(item, {
-        rounds: this._resolveDurationToken(span.raw),
+        rounds: await this._resolveDurationToken(span.raw),
         unit: span.unit,
         applied: stateful ? applied : null,
         grantedItemIds: (granted ?? []).map(g => g.id),
@@ -4468,7 +4475,7 @@ export class KnaveActorSheet extends ActorSheetV1
     const healDice = remainingItemFlagsOf(item).useHeal;
     if(healDice)
     {
-      const roll = await new Roll(healDice).evaluate({ async: true });
+      const roll = await evaluateRoll(new Roll(healDice));
       const line = await applyHeal(this.actor, roll.total, `the <b>${item.name}</b>`);
       await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
         flavor: `<b>${item.name}</b> — heal ${healDice}${line ? `: ${this.actor.name} ${line}` : ""}` });
@@ -4783,7 +4790,7 @@ export class KnaveActorSheet extends ActorSheetV1
         else
         {
           const r = new Roll(String(amount));
-          r.evaluate({async: false});
+          await evaluateRoll(r);
           rounds = r.total;
         }
         if(!(rounds > 0)) continue;
@@ -4956,7 +4963,7 @@ export class KnaveActorSheet extends ActorSheetV1
     const label = String(spec.ability).toUpperCase();
     for(const victim of targets)
     {
-      const roll = await new Roll(spec.dice).evaluate({ async: true });
+      const roll = await evaluateRoll(new Roll(spec.dice));
       await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }), flavor: `<b>${item.name}</b> — ${label} lost by ${victim.name}` });
       const name = `${spec.itemName} (${item.name})`;
       const held = victim.items.find(i => remainingItemFlagsOf(i).bodyChange?.source === item.name);
@@ -5533,7 +5540,7 @@ export class KnaveActorSheet extends ActorSheetV1
     return 10 + field;
   }
 
-  _checkToHitTargets(roll, item, asked = null)
+  async _checkToHitTargets(roll, item, asked = null)
   {
     this.#_hitTargets.clear();
     // BUG FIX 2026-08-25 (found live-testing Group 36): this method is
@@ -5569,12 +5576,14 @@ export class KnaveActorSheet extends ActorSheetV1
     // sheet, and not Mauling's or Piercing's AV band: the book speaks of hitting.
     const avAsIf = Number(creatureAttackOf(item).avAsIf) || 0;
 
-    game.users.current.targets.forEach((x)=>
+    // A loop rather than forEach, so each target's retaliation (rolled, so
+    // awaited) posts with that target's hit or miss, not after them all.
+    for(const x of game.users.current.targets)
     {
       // A target this weapon cannot be used against - Flaming against the
       // submerged, answered before the roll (_attackQuestions, Weapon Tags
       // chunk 4) - is neither hit nor missed.
-      if(asked?.skip?.has(x)) return;
+      if(asked?.skip?.has(x)) continue;
       const naturalHit = declaredAutoHit || roll.total > this._effectiveTargetAV(x.actor, item) + avAsIf;
       // Heat-Seeking weapon tag (work-queue item 4.9->4.11, 2026-08-28):
       // "Always hits when targeting warm-blooded creatures." (JADE IBIS; CRIMSON read
@@ -5683,12 +5692,12 @@ export class KnaveActorSheet extends ActorSheetV1
           if(saves.length) postSaveCard(this.actor, `${item.name} (${t.source})`, saves, [], { token: x, applies: t.applies ?? tagApplies([t.source]) });
         }
         this.#_hitTargets.add(x);
-        if(isMelee) this._checkRetaliationMutations(x.actor, true, item);
+        if(isMelee) await this._checkRetaliationMutations(x.actor, true, item);
       }
       else
       {
         this._createHitMsg(x.actor, true, item);
-        if(isMelee) this._checkRetaliationMutations(x.actor, false, item);
+        if(isMelee) await this._checkRetaliationMutations(x.actor, false, item);
         // Reflecting weapon tag (item 4.6.2, 2026-08-27): "Missed attacks
         // against the wielder damage the attacker instead." Matt's ruling
         // — applies to ALL attacks, not melee-only (unlike the retaliation
@@ -5696,9 +5705,9 @@ export class KnaveActorSheet extends ActorSheetV1
         this._checkReflectingTag(x.actor, item);
         this._checkBoundToHost(x.actor, item);
       }
-    });
+    }
 
-    // Gambit Resolution (2026-09-11). Deliberately AFTER the forEach and
+    // Gambit Resolution (2026-09-11). Deliberately AFTER the loop and
     // not inside it: a gambit is a property of the attack ROLL, not of
     // each target, so a multi-target attack that clears 20 offers one
     // gambit and the attacker picks who to use it on. Posting per target
@@ -5922,7 +5931,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * "melee attacks against you" restriction all three share is already
    * structurally guaranteed — no extra gating needed here.
    */
-  _checkRetaliationMutations(targetActor, hit, item = null)
+  async _checkRetaliationMutations(targetActor, hit, item = null)
   {
     // Retaliation is the mutation-bearer DEALING damage, so an incorporeal one
     // deals none (2026-09-11). Acid Blood on a hit and Body Barbs/Quills on a
@@ -5954,7 +5963,7 @@ export class KnaveActorSheet extends ActorSheetV1
       for(const { sentence: s, source } of retaliations)
       {
         const r = new Roll(String(s.do.dice).replace(/@level/g, String(level)));
-        r.evaluate({async: false});
+        await evaluateRoll(r);
         r.toMessage({speaker: ChatMessage.getSpeaker({ actor: targetActor }), flavor: `<b>${source}</b> strikes back at ${this.actor.name}`});
         dealDamage(this.actor, r.total, { source: targetActor, types: [s.do.type ?? "kinetic"], min: 1, name: source });
       }
@@ -5973,8 +5982,9 @@ export class KnaveActorSheet extends ActorSheetV1
       // way it filters the mutations.
       const amountOf = d => d === "level" ? level : Number(d) || 0;
       // The body's when-missed sentences (Body Barbs, Quills: damage equal to Level).
-      const sources = retaliations.map(({ sentence: s, source }) =>
-        ({ name: source, dmg: Number(new Roll(String(s.do.dice).replace(/@level/g, String(level))).evaluate({ async: false }).total) || 0 }));
+      const sources = [];
+      for(const { sentence: s, source } of retaliations)
+        sources.push({ name: source, dmg: Number((await evaluateRoll(new Roll(String(s.do.dice).replace(/@level/g, String(level))))).total) || 0 });
       // Barbed Bark is among the body's when-missed sentences above since Effect
       // Engine: Consumables chunk 2 (2026-10-06): its rule Item carries its variant's.
       for(const r of creatureActorFlagsOf(targetActor).retaliation ?? [])
@@ -6005,7 +6015,7 @@ export class KnaveActorSheet extends ActorSheetV1
         && s.do?.verb === "damage" && (s.if ?? []).every(g => g.gate !== "attack-kind" || attackKindHolds(g, "melee")))?.do;
       if(!spec) continue;
       const r = new Roll(spec.dice);
-      r.evaluate({async: false});
+      await evaluateRoll(r);
       r.toMessage({speaker: ChatMessage.getSpeaker({ actor: targetActor }), flavor: `<b>${entry.name}</b> punishes ${this.actor.name}'s ${hit ? "hit" : "missed attack"}`});
       // Through the whole pipeline since chunk 2 (see Acid Blood above); the
       // elixir's declared type if it gives one, else kinetic.
@@ -7303,7 +7313,7 @@ export class KnaveActorSheet extends ActorSheetV1
     // the constant for a fixed span, the roll for a rolled one, the reader's
     // INT for an [INT] one. A miss costs a typed number, never a wrong one.
     const suggested = declaredSpanOf(item);
-    const amount = suggested ? this._resolveDurationToken(suggested.raw) : "";
+    const amount = suggested ? await this._resolveDurationToken(suggested.raw) : "";
     const unit = suggested?.unit ?? "round";
 
     const options = Object.entries(SCALES).map(([k, v]) =>
@@ -7351,7 +7361,7 @@ export class KnaveActorSheet extends ActorSheetV1
    * leaves the field blank rather than guessing, since a wrong prefilled
    * number is worse than an empty one: the Referee would have to notice it.
    */
-  _resolveDurationToken(raw)
+  async _resolveDurationToken(raw)
   {
     if (!raw) return "";
     if (raw === "[INT]") return this.actor.system?.abilities?.int?.value ?? "";
@@ -7359,7 +7369,7 @@ export class KnaveActorSheet extends ActorSheetV1
     if (/^d\d+$/i.test(raw))
     {
       const roll = new Roll(raw);
-      roll.evaluate({ async: false });
+      await evaluateRoll(roll);
       return roll.total;
     }
     return "";

@@ -87,6 +87,7 @@ import { recurrenceByKey } from "../time/recurrence-data.js";
 import { ROLLTABLES } from "./rolltable-data.js";
 import { innateItemsFor, suppressItems, releaseSuppression } from "../item/suppression.js";
 import { armourSlotOf } from "../effects/item-stats.js";
+import { evaluateRoll } from "../compat.js";
 
 /** The flag namespace an affliction's own state lives under on its Item. */
 export const SOURCE_PREFIX = "affliction:";
@@ -287,14 +288,14 @@ export async function rollContractionDetails(entry)
   if(entry.kind === "nanomachine" && fixed.abilitySlot === "d6")
   {
     const r = new Roll("1d6");
-    await r.evaluate({ async: true });
+    await evaluateRoll(r);
     out.slotRoll = r.total;
     out.abilitySlot = fixed.slotRollOrder[r.total - 1];
   }
   if(fixed.locations?.length)
   {
     const r = new Roll("1d6");
-    await r.evaluate({ async: true });
+    await evaluateRoll(r);
     out.location = fixed.locations[r.total - 1];
   }
   const recurrenceKey = afflictionOverTimeOf(null, entry.key).recurrenceKey;
@@ -660,7 +661,7 @@ export async function applyManualEffect(actor, key)
   if(mine.manualApplied) return { error: `${entry.name}'s onset has already been applied.` };
 
   const roll = new Roll(spec.formula);
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   const n = roll.total;
 
   const lost = spec.loses?.ability ?? null;

@@ -220,7 +220,7 @@ async function useEndFrenzy(sheet, actor, item, elixir, say)
     return;
   }
   // Extra Head's ADV on EGO saves applies here too (chunk 7).
-  const roll = sheet._onAbility_Clicked("ego", null, ...sheet._ownSaveMods("ego"));
+  const roll = await sheet._onAbility_Clicked("ego", null, ...sheet._ownSaveMods("ego"));
   const verdict = resolveSave(roll.total, roll.dice[0]?.total, SAVE_TARGET);
   if(verdict.passed)
   {

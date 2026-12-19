@@ -675,7 +675,7 @@ export async function shortRest(actor, { ration = null, rotting = false } = {})
   // the flavor says what was done to it.
   const con = actor.system.abilities.con.effective;
   const roll = new Roll(`1d8 + ${con}`);
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: `<b>Short Rest</b> — d8 + CON${rotting ? ", doubled by <b>Detritivore</b>" : ""}`
@@ -758,7 +758,7 @@ export async function longRest(actor, { onWatch = false, picks = null } = {})
     // simply did not sleep.
     const con = actor.system.abilities.con.effective;
     const roll = new Roll(`1d8 + ${con}`);
-    await roll.evaluate({ async: true });
+    await evaluateRoll(roll);
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor: "<b>Long Rest</b> — on watch, so d8 + CON rather than a full night"

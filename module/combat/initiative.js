@@ -59,6 +59,8 @@ export const DEFAULT_INITIATIVE_MODE = "sideBased";
  * config, effects, target and visibility — an earlier draft of this
  * comment said HUD and was wrong.
  */
+
+import { evaluateRoll } from "../compat.js";
 export const SIDE = { US: "us", THEM: "them", BYSTANDER: "bystander" };
 
 /**
@@ -154,7 +156,7 @@ export async function computeInitiative(combatants, mode) {
     // "Roll 1d6: on even numbers the PCs act first, on odd their enemies
     // do." ONE roll for the whole encounter, not one per combatant.
     case "sideBased": {
-      const roll = await new Roll("1d6").evaluate();
+      const roll = await evaluateRoll(new Roll("1d6"));
       const pcsFirst = (roll.total % 2) === 0;
       for (const c of combatants) {
         values.set(c.id, isPlayerSide(c) === pcsFirst ? 2 : 1);
@@ -176,7 +178,7 @@ export async function computeInitiative(combatants, mode) {
           continue;
         }
         const slots = Number(c.actor?.system?.inventorySlots?.used ?? 0);
-        const roll = await new Roll("1d20").evaluate();
+        const roll = await evaluateRoll(new Roll("1d20"));
         const success = roll.total > slots;
         values.set(c.id, success ? 3 : 1);
         lines.push(`${c.name}: rolled ${roll.total} vs ${slots} slots used — acts ${success ? "before" : "after"} their opponents.`);

@@ -94,6 +94,7 @@
  */
 
 import { entriesOf, setEntries, collectAll } from "./effect-board.js";
+import { evaluateRoll } from "../compat.js";
 
 /**
  * The book's curses that are carried as state. Text is the book's own
@@ -156,7 +157,7 @@ export async function startCurse(actor, key)
   let jinxNumber = null;
   if (def.secret)
   {
-    const roll = await new Roll(def.secret).evaluate();
+    const roll = await evaluateRoll(new Roll(def.secret));
     jinxNumber = roll.total;
   }
 
@@ -250,7 +251,7 @@ export async function rollEvilTwins()
   const rows = [];
   for (const { actor } of cursedWith(def.key))
   {
-    const roll = await new Roll(def.daily.formula).evaluate();
+    const roll = await evaluateRoll(new Roll(def.daily.formula));
     const hit = roll.total <= def.daily.hit;
     rows.push({
       actorName: actor.name,

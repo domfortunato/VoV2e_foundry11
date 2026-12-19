@@ -22,6 +22,7 @@
 import { createRoomDocuments, lairLines, treasureLines, specialLines } from "./room-contents.js";
 import { vaultLevelFolderId, folderPathOf } from "./vault-folder.js";
 import { SPECIAL_FOLLOW_UPS } from "./special-rooms.js";
+import { onJournalPageView, evaluateRoll } from "../compat.js";
 
 // The "not yet rolled" line roomLines writes. Foundry may store the arrow as
 // the character itself rather than &rarr;.
@@ -226,7 +227,7 @@ function encounterButtons(page, enc)
   box.find('button[data-encounter="roll"]').click(async ev =>
   {
     ev.preventDefault();
-    const roll = await new Roll(`1d${enc.entries.length}`).evaluate();
+    const roll = await evaluateRoll(new Roll(`1d${enc.entries.length}`));
     const e = enc.entries[roll.total - 1];
     const where = e.source === "lair" ? `the lair in ${e.room}` : e.source === "hazard" ? `the hazard in ${e.room}` : `Lair Rooms, Depth ${enc.level}`;
     ui.notifications.info(`Encounter on level ${enc.level}: ${roll.total} - ${e.name}, from ${where}.`);

@@ -1,5 +1,6 @@
 // Creature flags from their sentences (Effect Engine: Creatures chunk 2c-i).
 import { creatureFlagsOf } from "../item/creature-effects.js";
+import { evaluateRoll } from "../compat.js";
 /**
  * ROLLED CREATURE STATS — a stat the book prints as dice, rolled when the
  * creature is put on the table rather than averaged when it is transcribed.
@@ -135,7 +136,7 @@ export async function applyRolledStat(actor, item)
 {
   const spec = rolledStatSpecOf(item);
   if(!spec) return null;
-  const roll = await new Roll(String(spec.dice)).evaluate({ async: true });
+  const roll = await evaluateRoll(new Roll(String(spec.dice)));
   const plan = planRolledStat(spec, roll.total);
   await actor.update(plan.update);
   return { spec, roll, plan, summary: rolledStatSummary(spec, roll.total, plan) };

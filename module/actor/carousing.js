@@ -14,6 +14,8 @@
  * a book, Fine Art, a Mystic Gift, Exotica) are unchanged. carousingFormula and carousers are pure, for the test.
  */
 
+import { evaluateRoll } from "../compat.js";
+
 export const CAROUSING_TABLE = "Carousing";
 
 /** d20 + EGO, as a Roll formula. Pure. */
@@ -82,7 +84,7 @@ export async function rollCarousing(actor, table = null)
   table ??= await carousingTable();
   if(!table) throw new Error(`${CAROUSING_TABLE} is in no RollTable compendium or the world.`);
   const ego = egoOf(actor);
-  const roll = await new Roll(carousingFormula(ego)).evaluate();
+  const roll = await evaluateRoll(new Roll(carousingFormula(ego)));
   const results = table.getResultsForRoll(roll.total);
   await table.toMessage(results, { roll, messageData: { speaker: ChatMessage.getSpeaker({ actor }),
     flavor: `${actor.name} carouses: d20 + EGO (${ego >= 0 ? "+" : ""}${ego}) = ${roll.total}` } });

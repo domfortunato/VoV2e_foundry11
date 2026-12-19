@@ -190,7 +190,7 @@ export function encounterDisSources()
 export async function rollEncounterCheck(envKey, formula)
 {
   const env = ENVIRONMENTS[envKey] ?? ENVIRONMENTS.vault;
-  const roll = await new Roll(formula).evaluate();
+  const roll = await evaluateRoll(new Roll(formula));
   const text = await pickRangeResult(env.table, roll.total);
   // In a generated vault with the party's level recorded, an Encounter rolls that
   // level's table and an Omen names a creature from it (Vault Encounters from the
@@ -762,7 +762,7 @@ export class VaarnExplorationClock extends Application
     let roll = null, surprised = false;
     if (!secure)
     {
-      roll = await new Roll("1d6").evaluate();
+      roll = await evaluateRoll(new Roll("1d6"));
       surprised = unsecuredSurprise(roll.total);
     }
 

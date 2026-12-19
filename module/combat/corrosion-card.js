@@ -45,6 +45,7 @@
 import { isMetalItem } from "../item/metal.js";
 import { itemForbids } from "../item/weapon-tags.js";
 import { statOf } from "../effects/item-stats.js";
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const CORROSION_CARD_FLAG = "corrosionCard";
@@ -77,7 +78,7 @@ export function isCorroded(item)
 /** Post the card for one hit. `token` is the Token placeable hit. */
 export async function postCorrosionCard(attacker, item, token, mode = "corrode")
 {
-  const coin = mode === "corrode" ? await new Roll("1d2").evaluate({ async: true }) : null;
+  const coin = mode === "corrode" ? await evaluateRoll(new Roll("1d2")) : null;
   const spec = {
     attackerName: attacker.name, itemName: item.name,
     targetUuid: token?.document?.uuid ?? null, targetName: token?.name ?? token?.actor?.name ?? "the target",

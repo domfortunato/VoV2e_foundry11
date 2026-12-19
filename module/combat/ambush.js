@@ -125,6 +125,7 @@ import { bodyImmunities, bodyPassives } from "../effects/body.js";
 import { applyJinx, JINX_BANNER } from "../time/curse.js";
 // A creature's own flags from its actor-level sentences (Effect Engine: Creatures chunk 2d).
 import { creatureActorFlagsOf, namedWoundHeldOf } from "../item/creature-effects.js";
+import { asJQuery, evaluateRoll, onRenderChatMessage, rollVisibility } from "../compat.js";
 
 /** Flag on the roster card. */
 export const AMBUSH_FLAG = "ambush";
@@ -780,7 +781,7 @@ export async function rollOneSave(spec, row, { gmOnly = false } = {})
 
   const bonus = abilityBonus(actor, "psy");
   const roll = new Roll(`1d20+${bonus}`);
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   const jinxed = applyJinx(actor, roll);
   const natural = roll.dice[0].total;
   const { passed, reason } = resolveSave(roll.total, natural, spec.targetNumber);

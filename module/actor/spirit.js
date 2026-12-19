@@ -27,6 +27,7 @@ import { postApplyCard } from "../combat/apply-to-target.js";
 import { heal } from "../effects/heal.js";
 // Creature flags from their sentences (Effect Engine: Creatures chunk 2c-i).
 import { creatureFlagsOf } from "../item/creature-effects.js";
+import { evaluateRoll } from "../compat.js";
 
 export const SPIRIT_NAME = "Unquiet Spirit";
 export const SPIRIT_TARGET = 16;
@@ -48,7 +49,7 @@ export async function spiritRoll(pc)
 {
   const level = Number(pc.system.level?.value ?? 1);
   const roll = new Roll("1d20 + @lvl", { lvl: level });
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor: pc }),
     flavor: `<b>Returning as a Spirit</b> — d20 + Level ${level} vs ${SPIRIT_TARGET}`
@@ -123,7 +124,7 @@ export async function useAbility(actor, item)
       target = targets[0];
     }
     const roll = new Roll(u.hpCost.dice);
-    await roll.evaluate({ async: true });
+    await evaluateRoll(roll);
     const targetLevel = target ? Number(target.actor?.system?.level?.value ?? 0) : 0;
     const cost = roll.total + targetLevel;
     const current = Number(actor.system.health.value);

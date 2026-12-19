@@ -19,6 +19,8 @@
  * The rules are pure functions; the Foundry reads are the few at the bottom.
  */
 
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
+
 export const LOCATION_SETTING = "partyVaultLocation";
 export const LOCATION_HOOK = "vaarnPartyVaultLocation";
 
@@ -128,7 +130,7 @@ export async function vaultExtra(envKey, kind)
   const loc = partyLocation();
   if(!loc) return "";
   const entries = loc.page.getFlag("vaarn", "vaultEncounters").entries;
-  const roll = await new Roll(`1d${entries.length}`).evaluate();
+  const roll = await evaluateRoll(new Roll(`1d${entries.length}`));
   const line = vaultEncounterLine(kind, { vault: loc.vault, level: loc.level, entries, total: roll.total });
   if(!line) return line;
   // Pending Omen Encounter (RULED 2026-10-12, Matt): a Clock Omen is kept, replacing any other; an Encounter offers it

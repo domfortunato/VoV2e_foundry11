@@ -41,6 +41,7 @@ import { spawnBeside } from "../actor/bestiary-spawn.js";
 import { setDeprived } from "../actor/deprived.js";
 import { rationKinds, FOOD_RATION } from "../actor/rest.js";
 import { DARKNESS_NAME, DARKNESS_TEXT, DARKNESS_CONDITION, partyPCs, actorInDarkness } from "../time/darkness.js";
+import { onJournalPageView, evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 /** Chat-message flag: what a shape-D card rolled or did, so it is done once. */
 const DONE_FLAG = "trapRolled";
@@ -352,7 +353,7 @@ export async function onTrapDamage(key)
   if (!tokens) return null;
 
   const rolls = [];
-  for (const part of trap.damage) rolls.push({ part, roll: await new Roll(part.dice).evaluate() });
+  for (const part of trap.damage) rolls.push({ part, roll: await evaluateRoll(new Roll(part.dice)) });
 
   const lines = [];
   for (const token of tokens)
@@ -368,7 +369,7 @@ export async function onTrapDamage(key)
       lines.push(r.line + (part.type ? ` <i>(${part.type})</i>` : ""));
       if (r.amount > 0)
       {
-        const min = (await new Roll(String(part.dice)).evaluate({ minimize: true })).total;
+        const min = (await evaluateRoll(new Roll(String(part.dice)), { minimize: true })).total;
         dealDamage(actor, roll.total, { types: [part.type ?? "kinetic"], min, name });
       }
     }
@@ -432,7 +433,7 @@ export async function onTrapVortex(key)
 {
   const v = trapOf(key)?.vortex;
   if (!v) return null;
-  const d2 = (await new Roll("1d2").evaluate()).total;
+  const d2 = (await evaluateRoll(new Roll("1d2"))).total;
   const first = d2 === 1 ? "draw" : "spit";
   const vortex = await Actor.create({
     name: v.name, type: "npc", img: "icons/svg/portal.svg",
@@ -479,7 +480,7 @@ export async function onTrapSpawn(key, message)
   const spec = trapOf(key)?.spawn;
   if (!spec || !gmOr()) return null;
   if (doneOn(message, key)) return ui.notifications.warn(`This card has already created its ${spec.creature}s.`);
-  const roll = await new Roll(spec.dice).evaluate();
+  const roll = await evaluateRoll(new Roll(spec.dice));
   const made = await spawnBeside(null, spec.creature, roll.total) ?? [];
   await markDone(message, key, { count: made.length });
   return ChatMessage.create({ speaker: { alias: nameOf(key) },
@@ -506,7 +507,7 @@ export async function onTrapPoison(key, message)
   const tokens = targetsOr(name);
   if (!tokens) return null;
   const { index } = await rolledOnce(message, key,
-    async () => ({ index: (await new Roll(`1d${POISON_EFFECTS.length}`).evaluate()).total - 1 }));
+    async () => ({ index: (await evaluateRoll(new Roll(`1d${POISON_EFFECTS.length}`))).total - 1 }));
   const effect = POISON_EFFECTS[index];
   for (const token of tokens)
   {
@@ -528,7 +529,7 @@ export async function onTrapAffliction(key, message)
   if (!tokens) return null;
   const pool = AFFLICTIONS.filter(a => a.kind === kind);
   const { key: picked } = await rolledOnce(message, key,
-    async () => ({ key: pool[(await new Roll(`1d${pool.length}`).evaluate()).total - 1].key }));
+    async () => ({ key: pool[(await evaluateRoll(new Roll(`1d${pool.length}`))).total - 1].key }));
   for (const token of tokens) if (token.actor) await postExposure(token.actor, picked);
   return picked;
 }

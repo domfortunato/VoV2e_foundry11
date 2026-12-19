@@ -30,12 +30,13 @@ import { raisedToxinDie } from "./toxin-die.js";
 import { saveTargetFor } from "./poison-data.js";
 import { MAX_HP_DEFERRED, zeroMaxHpMessage } from "./zero-max-hp.js";
 import { maxHpChange } from "../effects/max-hp.js";
+import { evaluateRoll } from "../compat.js";
 
 /** Roll a formula and return its total. */
 async function rollTotal(formula)
 {
   const roll = new Roll(formula);
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   return { total: roll.total, roll };
 }
 

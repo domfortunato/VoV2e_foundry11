@@ -77,6 +77,7 @@ import { maxHpChange } from "../effects/max-hp.js";
 import { applyNamedWound, forgetWoundItems } from "../actor/named-wound.js";
 import { trapOf } from "../item/remaining-effects.js";
 import { dealDamage } from "../effects/deal.js";
+import { evaluateRoll } from "../compat.js";
 
 export { RECURRENCES, recurrenceByKey };
 
@@ -327,7 +328,7 @@ export async function applyTickLosses(actor, def, ticks = 1)
       if (a.formula)
       {
         const r = new Roll(a.formula);
-        await r.evaluate({ async: true });
+        await evaluateRoll(r);
         total += r.total;
       }
       else total += Number(a.amount) || 0;

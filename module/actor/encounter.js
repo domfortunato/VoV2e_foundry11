@@ -18,6 +18,7 @@
  */
 
 import { ENC_COMPANIONS, PLAIN_ENC, SUMMONED_ONLY_ENC } from "./encounter-data.js";
+import { evaluateRoll } from "../compat.js";
 
 // The folder the other creature generators already use (monster-generator.js
 // GENERATED_FOLDER), named here rather than imported so this file stays
@@ -63,7 +64,7 @@ function formulaOf(dice)
 async function rollQty(dice)
 {
   if(/^\d+$/.test(String(dice).trim())) return { total: Number(dice), dice: null };
-  const roll = await new Roll(formulaOf(dice)).evaluate({ async: true });
+  const roll = await evaluateRoll(new Roll(formulaOf(dice)));
   return { total: roll.total, dice: String(dice) };
 }
 
@@ -136,7 +137,7 @@ async function drawCompanionTable(tableName, folder, spawn)
   const table = ROLLTABLES.find(t => t.name === tableName);
   if(!table) return [{ total: 0, dice: null, name: tableName, actor: null, note: "table not found" }];
 
-  const roll = await new Roll(table.formula).evaluate({ async: true });
+  const roll = await evaluateRoll(new Roll(table.formula));
   const result = table.results.find(r => roll.total >= r.range[0] && roll.total <= r.range[1]);
   const validNames = new Set((await spawn.getBestiaryIndex()).map(c => c.name));
   const lines = [];

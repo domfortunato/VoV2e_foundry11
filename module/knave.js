@@ -467,7 +467,7 @@ Hooks.on('renderChatMessage', (message, html) =>
     const btn = ev.currentTarget;
     const actor = actorFromRef(btn.dataset.actorId);
     const roll = new Roll(btn.dataset.formula);
-    await roll.evaluate({async: true});
+    await evaluateRoll(roll);
     // VISIBILITY MUST BE SET AS A ROLL MODE, NOT AS `whisper`. Roll#toMessage
     // ends by calling ChatMessage.applyRollMode, which OVERWRITES whisper from
     // the roll mode in force — so passing the source card's whisper array here
@@ -503,7 +503,7 @@ Hooks.on('renderChatMessage', (message, html) =>
     const key = btn.dataset.ability;
     const label = String(key).toUpperCase();
     const roll = new Roll(btn.dataset.formula);
-    await roll.evaluate({async: true});
+    await evaluateRoll(roll);
     // A FADING loss - the Occulith's gaze (2026-09-25) - goes on its
     // recurrence entry with the round's AV gain, never on woundDamage, so
     // rest cannot heal what the book says only fades.
@@ -596,10 +596,10 @@ Hooks.on('renderChatMessage', (message, html) =>
     if(!spec) return ui.notifications.warn(`${label} is no longer on ${actor.name}.`);
 
     await message.setFlag("vaarn", "moraleFailApplied", true);
-    const roll = await new Roll(spec.dice).evaluate();
+    const roll = await evaluateRoll(new Roll(spec.dice));
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: `<b>${label}</b> — ${moraleFailLabel(spec, actor.name)}` },
-      { rollMode: CONST.DICE_ROLL_MODES.PRIVATE });
-    const min = (await new Roll(spec.dice).evaluate({ minimize: true })).total;
+      rollVisibility(true));
+    const min = (await evaluateRoll(new Roll(spec.dice), { minimize: true })).total;
     const others = Array.from(game.user.targets ?? []).map(t => t.actor).filter(a => a && a.uuid !== actor.uuid);
     // Morale rolled from a Bestiary sheet (2026-10-10): the creature is the
     // locked pack copy, which takes no damage; the targets still do.
@@ -732,7 +732,7 @@ Hooks.on('renderChatMessage', (message, html) =>
 
     // "@lvl" is the Fleshwarp's Level, read now from the holder.
     const { data } = actorValueRollData(formula, actor, [], label);
-    const roll = await new Roll(formula, data).evaluate();
+    const roll = await evaluateRoll(new Roll(formula, data));
     await roll.toMessage({ speaker, flavor: `<b>${label}</b> — ${hpTickLabel(spec, actor.name)}` },
       { rollMode: whisper.length ? CONST.DICE_ROLL_MODES.PRIVATE : CONST.DICE_ROLL_MODES.PUBLIC });
 
@@ -748,7 +748,7 @@ Hooks.on('renderChatMessage', (message, html) =>
       return;
     }
 
-    const min = (await new Roll(formula, data).evaluate({ minimize: true })).total;
+    const min = (await evaluateRoll(new Roll(formula, data), { minimize: true })).total;
     // The rule's Item only when the rule DECLARES a type. An untyped tick
     // passes none, so _doDamage skips the type table: resolved as an Item with
     // no type, sunlight would read as kinetic, and the Chromavore would be
@@ -887,7 +887,7 @@ Hooks.on('renderChatMessage', (message, html) =>
   {
     const btn = ev.currentTarget;
     const percent = Number(btn.dataset.percent);
-    const roll = await new Roll("1d100").evaluate({async: true});
+    const roll = await evaluateRoll(new Roll("1d100"));
     const failed = roll.total <= percent;
     await roll.toMessage({
       speaker: message.speaker,
@@ -978,7 +978,7 @@ Hooks.on('renderChatMessage', (message, html) =>
     const spec = entry?.spawn;
     if(!spec) return ui.notifications.warn(`${label} is no longer on ${actor.name}'s board.`);
     const roll = new Roll(spec.dice);
-    await roll.evaluate({ async: true });
+    await evaluateRoll(roll);
     const spawned = await spawnBeside(actor, spec.creature, roll.total, { loyal: false });
     if(!spawned) return ui.notifications.warn(`"${spec.creature}" is not in the Bestiary compendium.`);
     const whisper = message.whisper?.length ? ChatMessage.getWhisperRecipients("GM").map(u => u.id) : [];
@@ -1191,7 +1191,7 @@ Hooks.on('renderChatMessage', (message, html) =>
     // periods charges in one act and reads as one number.
     const ticks = Math.max(1, Number(btn.dataset.ticks) || 1);
     const roll = new Roll(`${ticks}d${faces}`);
-    await roll.evaluate({async: true});
+    await evaluateRoll(roll);
     const gmOnly = !!message.whisper?.length;
     await roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor }),
@@ -1377,8 +1377,8 @@ Hooks.on('renderChatMessage', (message, html) =>
     const formula = statOf(item, "damage-dice");
     if(!formula) return ui.notifications.warn(`${item.name} has no damage roll.`);
     await message.setFlag("vaarn", "boundHostApplied", true);
-    const roll = await new Roll(formula).evaluate();
-    const min = (await new Roll(formula).evaluate({ minimize: true })).total;
+    const roll = await evaluateRoll(new Roll(formula));
+    const min = (await evaluateRoll(new Roll(formula), { minimize: true })).total;
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: attacker }),
       flavor: `<b>${item.name}</b> damage to <b>${host.name}</b> — Bound to the Host` });
     attacker.sheet._doDamage({ actor: host }, roll.total, item.type === "weaponMelee", item, 1,
@@ -1403,8 +1403,8 @@ Hooks.on('renderChatMessage', (message, html) =>
     await message?.setFlag("vaarn", "reflectApplied", true);
     btn.disabled = true;
     const roll = new Roll(btn.dataset.damageDice);
-    await roll.evaluate({async: true});
-    const min = (await new Roll(btn.dataset.damageDice).evaluate({ minimize: true })).total;
+    await evaluateRoll(roll);
+    const min = (await evaluateRoll(new Roll(btn.dataset.damageDice), { minimize: true })).total;
     roll.toMessage({
       speaker: ChatMessage.getSpeaker({ actor: attacker }),
       flavor: `Reflected <b>${btn.dataset.weaponName}</b> damage to <b>${attacker.name}</b>`

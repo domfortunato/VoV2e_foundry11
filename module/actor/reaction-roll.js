@@ -31,6 +31,7 @@ import { ancestryTextSentences } from "./mutation-effects.js";
 import { standingFor, repWith } from "./faction-reputation.js";
 import { effectiveFactions } from "./faction-config.js";
 import { standingSentencesOf } from "../item/remaining-effects.js";
+import { evaluateRoll } from "../compat.js";
 
 const REACTIONS = ROLLTABLES.find(t => t.name === "Reactions");
 
@@ -113,7 +114,7 @@ export async function rollReaction(npc, speaker, { communicate = true, faction =
   }
   const advantage = Math.sign(adv) - Math.sign(dis);
   const roll = new Roll(reactionFormula(ego, advantage));
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   const text = reactionFor(roll.total);
   const how = advantage > 0 ? " with ADV" : advantage < 0 ? " with DIS" : (adv && dis ? " (ADV and DIS cancel)" : "");
   // A PLAIN WHISPER, NOT A ROLL MESSAGE. Foundry v11 shows a whispered ROLL

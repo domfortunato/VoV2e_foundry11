@@ -16,6 +16,7 @@
  */
 
 import { ROLLTABLES } from "./rolltable-data.js";
+import { evaluateRoll, resultChatText } from "../compat.js";
 
 export const ACTIVITY_SOURCE = "Bestiary/Encounter Activity.md :: Encounter Activity";
 const table = () => ROLLTABLES.find(t => t.source === ACTIVITY_SOURCE);
@@ -56,7 +57,7 @@ export const BOOK_ENCOUNTER_TABLES = new Set(ROLLTABLES.filter(t => BOOK_ENCOUNT
 /** Roll 2d6 on the table. Foundry only. */
 export async function rollActivity()
 {
-  const roll = await new Roll("2d6").evaluate();
+  const roll = await evaluateRoll(new Roll("2d6"));
   return activityFor(roll.total);
 }
 
@@ -68,7 +69,7 @@ export async function rollActivityWith(entries)
 {
   const activity = await rollActivity();
   if(!activity.again || !entries?.length) return { activity, other: null };
-  const roll = await new Roll(`1d${entries.length}`).evaluate();
+  const roll = await evaluateRoll(new Roll(`1d${entries.length}`));
   return { activity, other: entries[roll.total - 1] ?? null };
 }
 

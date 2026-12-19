@@ -25,7 +25,7 @@ const ABILITIES = ["str", "dex", "con", "int", "psy", "ego"];
 registerUseHandler("self-save", ({ actor, item, params, event }) =>
 {
   const ability = params.ability;
-  actor.sheet._rollD20(actor.system.abilities[ability].effective, `${item.name} — ${ability.toUpperCase()} Save`,
+  return actor.sheet._rollD20(actor.system.abilities[ability].effective, `${item.name} — ${ability.toUpperCase()} Save`,
                        event, ...actor.sheet._ownSaveMods(ability));
 });
 

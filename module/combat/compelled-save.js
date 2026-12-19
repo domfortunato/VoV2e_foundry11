@@ -58,6 +58,7 @@ import { graftLimb } from "../actor/grafted-arm.js";
 import { dealDamage, kill } from "../effects/deal.js";
 // Creature flags from their sentences (Effect Engine: Creatures chunk 2b).
 import { creatureFlagsOf } from "../item/creature-effects.js";
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const CARD_FLAG = "compelledSave";
@@ -96,7 +97,7 @@ export async function declaredApplySpec(a, source)
   if (amount !== null && amount !== undefined && amount !== "")
   {
     rounds = Number.isFinite(Number(amount)) ? Number(amount)
-      : (await new Roll(String(amount)).evaluate({ async: true })).total;
+      : (await evaluateRoll(new Roll(String(amount)))).total;
     if (!(rounds > 0)) return null;
   }
   const unit = a.unit ?? "round";
@@ -490,7 +491,7 @@ export async function rollCompelledSave(message, index)
   const eats = s.onFail?.eatsRation === "water" ? WATER_RATION : s.onFail?.eatsRation === "food" ? FOOD_RATION : null;
   const eatenKind = eats ? rationKindsFor(actor, eats).find(k => rationTotal(actor, k) > 0) ?? null : null;
   const lossRoll = loss ? new Roll(loss.dice ?? String(loss.flat)) : null;
-  if (lossRoll) await lossRoll.evaluate();
+  if (lossRoll) await evaluateRoll(lossRoll);
   // A failure that deals HP DAMAGE - "DEX Save vs 3d8 damage" (Failed-Save
   // Consequence, RULED 2026-09-25 by Matt). Rolled now, with the save, and
   // worked through the damage table for this saver, so the card line and the
@@ -634,7 +635,7 @@ export async function failDamageFor(actor, dmg, source, roll = null)
 {
   // A roll already made is shared rather than re-rolled - a trap's damage
   // button rolls once for every target (Trap Resolution, RULED 2026-09-26).
-  roll = roll ?? await new Roll(String(dmg.dice)).evaluate();
+  roll = roll ?? await evaluateRoll(new Roll(String(dmg.dice)));
   const type = dmg.type ?? "kinetic";
   const probe = { name: source, system: { damageTypes: [type] } };
   const override = damageOverride(probe, actor);
@@ -643,7 +644,7 @@ export async function failDamageFor(actor, dmg, source, roll = null)
              line: `<b>${actor.name}</b> is <b>${override.rule}</b> — the ${roll.total} damage does nothing.` };
   const { mult, immune, floor, applied } = resolveDamageInteractions(probe, actor);
   let base = roll.total;
-  if (floor) base = Math.min(base, (await new Roll(String(dmg.dice)).evaluate({ minimize: true })).total);
+  if (floor) base = Math.min(base, (await evaluateRoll(new Roll(String(dmg.dice)), { minimize: true })).total);
   const amount = immune ? 0 : Math.floor(base * mult);
   const why = applied.map(r => r.note).filter(Boolean);
   const line = immune
@@ -687,7 +688,7 @@ async function contractFromSave(actor, contracts, source)
   {
     const [die, keys] = Object.entries(contracts)[0] ?? [];
     if (!keys?.length) return;
-    const roll = await new Roll(`1${die}`).evaluate();
+    const roll = await evaluateRoll(new Roll(`1${die}`));
     key = keys[Math.min(keys.length, roll.total) - 1];
     const { afflictionByKey } = await import("../actor/affliction-data.js");
     await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }),
@@ -711,7 +712,7 @@ async function dealFailDamage(actor, hpDamage, spec, dmg)
   let dealt = 0;
   if (hpDamage.rolled > 0 && hpDamage.amount > 0)
   {
-    const min = (await new Roll(String(dmg.dice)).evaluate({ minimize: true })).total;
+    const min = (await evaluateRoll(new Roll(String(dmg.dice)), { minimize: true })).total;
     const res = dealDamage(actor, hpDamage.rolled, { source, types: [dmg.type ?? "kinetic"], min, name: spec.source });
     dealt = Number(res?.dealt ?? 0);
   }
@@ -844,7 +845,7 @@ async function startFailureEntry(actor, source, save)
 {
   const spec = save.onFail.entry;
   const span = save.span ?? null;
-  const amount = span ? (await new Roll(String(span.amount)).evaluate()).total : null;
+  const amount = span ? (await evaluateRoll(new Roll(String(span.amount)))).total : null;
   if (!amount) return null;
   return addEntry(actor, {
     name: spec.name,

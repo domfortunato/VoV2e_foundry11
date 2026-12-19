@@ -7,6 +7,7 @@ import { findFigment } from "./figments.js";
 import { applyDrainerGain } from "./level-drain.js";
 import { xpCostFor } from "./advancement.js";
 import { maxHpChange } from "../effects/max-hp.js";
+import { evaluateRoll } from "../compat.js";
 
 // Renamed from implant-effects.js (item 10.7) -> item-effects.js (item 15,
 // 2026-08-26): mutations and Starting Implants have the exact same
@@ -206,7 +207,7 @@ export async function applyBakedItemEffects(item, options, userId)
   if(!live && item.type === "mutation" && item.name === "Extra Eyes")
   {
     const eyeRoll = new Roll("1d3");
-    eyeRoll.evaluate({ async: false });
+    await evaluateRoll(eyeRoll);
     const eyes = eyeRoll.total;
     abilityDelta = { psyche: eyes };
     itemDescriptionUpdate = `<p><b>d100 roll:</b> ${item.system.roll}</p><p>You have ${eyes} extra eye${eyes === 1 ? "" : "s"} on your forehead. +1 PSY for each.</p>`;

@@ -18,6 +18,7 @@
 import { DEFAULT_DIE, partySettlement, settlementTable } from "./settlement-encounters.js";
 import { regionCheckKind } from "../region/region-encounters.js";
 import { resolveEncounterCreatures, spawnMarker, resultGeneratorsOf, generatorMarker, PACKS } from "../actor/encounter-spawn.js";
+import { evaluateRoll, onRenderChatMessage, resultText, resultChatText, rollVisibility } from "../compat.js";
 
 export const CHANGES_TABLE = "Settlement Changes";
 export const CHANGES_HEADING = "<h3>Changes</h3>";
@@ -76,7 +77,7 @@ export async function settlementCheckExtra(envKey, text)
   const kind = regionCheckKind(text);
   if(envKey !== "settlement" || !kind) return "";
   const { loc, entries, name } = await partySettlementEntries();
-  const total = (await new Roll(`1d${entries.length}`).evaluate()).total;
+  const total = (await evaluateRoll(new Roll(`1d${entries.length}`))).total;
   const line = settlementEncounterLine(kind, { settlement: name, entries, total });
   const PO = await import("../time/pending-omen.js");
   if(kind === "omen")
@@ -112,7 +113,7 @@ export async function rollSettlementChange()
   if(!loc) return ui.notifications.warn("Record which settlement the party is in first - on its Overview, or in the Clock's Party settlement.");
   const table = await changesTable();
   if(!table) return ui.notifications.error(`${CHANGES_TABLE} is in no RollTable compendium or the world.`);
-  const roll = await new Roll(table.formula || "1d20").evaluate();
+  const roll = await evaluateRoll(new Roll(table.formula || "1d20"));
   const results = table.getResultsForRoll(roll.total);
   await table.toMessage(results, { roll, messageData: { flavor: `${loc.journal.name}: ${CHANGES_TABLE}` },
                                    messageOptions: { rollMode: CONST.DICE_ROLL_MODES.PRIVATE } });

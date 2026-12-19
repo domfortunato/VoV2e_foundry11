@@ -23,6 +23,7 @@
  *  - ONCE PER CARD, recorded on the message; the reader's player or the Referee.
  */
 import { resolveDamageInteractions, damageOverride, reboundsAttack } from "../item/attack-properties.js";
+import { evaluateRoll, onRenderChatMessage } from "../compat.js";
 
 const SCOPE = "vaarn";
 export const EQUATION_CARD_FLAG = "equationDamage";
@@ -42,7 +43,7 @@ export async function postEquationDamageCard(reader, equationName, spec, intBonu
       content: `<p><b>${equationName}</b> — [INT] is ${intBonus}, so the cloud deals no ${label} damage.</p>` });
   }
   const formula = `${count}d${spec.die}`;
-  const roll = await new Roll(formula).evaluate();
+  const roll = await evaluateRoll(new Roll(formula));
   const card = {
     readerUuid: reader.uuid, equationName, ability: spec.ability, properties: spec.properties,
     amount: roll.total, min: count, atZero: spec.atZero ?? null,

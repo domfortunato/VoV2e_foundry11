@@ -29,6 +29,7 @@ import { applyHeal } from "../actor/rest.js";
 import { blocksHealing } from "../actor/deprived.js";
 import { dropItem } from "../actor/dropped-container.js";
 import { dealDamage } from "../effects/deal.js";
+import { evaluateRoll } from "../compat.js";
 
 const SOURCE = "Surgical Array";
 
@@ -39,7 +40,7 @@ function post(actor, content)
 
 async function rolled(formula)
 {
-  return (await new Roll(formula).evaluate()).total;
+  return (await evaluateRoll(new Roll(formula))).total;
 }
 
 /** Resolve one hit of the array on `target`. */

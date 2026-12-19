@@ -249,9 +249,9 @@ export function doDamage(sheet, token, dmg, isMelee, item, rollMultiplier = 1, c
     // that weapon's damage and takes that weapon's damage type.
     if(boostBy && size)
     {
-      const extra = new Roll(`1${size}`);
-      extra.evaluate({async: false});
-      const added = extra.total * rollMultiplier;
+      // Drawn at once: doDamage is synchronous and its callers read its result
+      // straight away, and this die posts no card of its own.
+      const added = dieFaceNow(Number(size.slice(1))) * rollMultiplier;
       parts[0].amount += added;
       // The floor moves with it: one more die is one more guaranteed point.
       parts[0].min += rollMultiplier;
@@ -951,7 +951,7 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
   if(fx.maxHpDie)
   {
     let r = new Roll(fx.maxHpDie);
-    r.evaluate({async: false});
+    await evaluateRoll(r);
     maxHp -= r.total;
     msgLines.push(`Max HP -${r.total}${gmHP(actor, ` (now ${maxHp})`)}`);
   }
@@ -961,7 +961,7 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
     for(let [key, formula] of Object.entries(fx.abilityDice))
     {
       let r = new Roll(formula);
-      r.evaluate({async: false});
+      await evaluateRoll(r);
       abilities[key].woundDamage += r.total;
       msgLines.push(`${key.toUpperCase()} wound damage +${r.total} (total ${abilities[key].woundDamage}, effective bonus now ${abilities[key].value - abilities[key].woundDamage})`);
     }
@@ -979,7 +979,7 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
   if(fx.armorDie)
   {
     let r = new Roll(fx.armorDie);
-    r.evaluate({async: false});
+    await evaluateRoll(r);
     armorDamage += r.total;
     msgLines.push(`Armour damage +${r.total} (total ${armorDamage}, AV now ${Math.max(10, Number(actor.system.armor.value) - armorDamage)})`);
   }
@@ -1001,7 +1001,7 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
   if(fx.damagedItem)
   {
     const r = new Roll(fx.damagedItem);
-    r.evaluate({async: false});
+    await evaluateRoll(r);
     const hit = itemAtSlot(actor.items, r.total);
     // Broken Item State (RULED 2026-10-06 and 2026-10-09, Matt): the card marks
     // the item broken itself - carried gear only; a wound or a mutation in the
@@ -1018,7 +1018,8 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
   // intended to completely rewrite their base scores in those stats".
   if(fx.rerollScores)
   {
-    const rolled = fx.rerollScores.map(k => ({ k, ...rollAbilityBonus() }));
+    const rolled = [];
+    for(const k of fx.rerollScores) rolled.push({ k, ...(await rollAbilityBonus()) });
     msgLines.push(`New base scores to apply by hand (3d6, lowest die): ${rolled.map(x => `<b>${x.k.toUpperCase()} +${x.bonus}</b> (${x.dice.join(", ")})`).join(", ")}.`);
   }
 
@@ -1080,7 +1081,7 @@ export async function applyWound(sheet, actor, newHP, depth = 0, { setHP = true 
     for(let i = 0; i < fx.rollSubWounds; i++)
     {
       let r = new Roll("3d6");
-      r.evaluate({async: false});
+      await evaluateRoll(r);
       await applyWound(sheet, actor, -r.total, depth + 1);
     }
   }

@@ -35,6 +35,7 @@ import { saveNotesFor, saveModifierSources, askSaveQuestions } from "../actor/sa
 // Quantum Daemon Debt: Jinxed. Every card save rolls through here, which makes
 // this one of the three roll creators that apply it — see curse.js.
 import { applyJinx, JINX_BANNER } from "../time/curse.js";
+import { evaluateRoll } from "../compat.js";
 
 /** Whether the current user may roll for this actor: the Referee, or an owner. */
 export function mayRollFor(actor)
@@ -108,7 +109,7 @@ export async function rollCardSave(actor, {
   disSources = [...new Set([...disSources, ...own.dis])];
   const mode = saveMode({ advSources, disSources });
   const roll = new Roll(saveFormula(mode, bonus));
-  await roll.evaluate({ async: true });
+  await evaluateRoll(roll);
   const jinxed = applyJinx(actor, roll);
   const natural = roll.dice[0]?.total ?? null;
   const verdict = resolveSave(roll.total, natural, target);

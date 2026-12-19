@@ -127,7 +127,7 @@ export class VaarnVehicleSheet extends KnaveActorSheet
     if(!game.user.isGM) return ui.notifications.warn("Only the Referee rolls a vehicle's Speed.");
     const die = speedDieOf(this.actor);
     if(!die) return;
-    const r = new Roll(die).evaluate({async: false});
+    const r = await evaluateRoll(new Roll(die));
     await this.actor.update({ "system.speed": `+${r.total}`, "flags.vaarn.speedDie": die });
     r.toMessage({ speaker: ChatMessage.getSpeaker({ actor: this.actor }),
                   flavor: `<b>Speed</b> (${die}) — ${this.actor.name}'s Speed is now +${r.total}` });

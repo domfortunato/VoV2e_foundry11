@@ -12,6 +12,7 @@
 
 import { DICE } from "../region/region-encounters.js";
 import { SETTLEMENT_LANDSCAPE } from "../battle/battle-buttons.js";
+import { onJournalPageView, evaluateRoll, resultChatText, rollVisibility } from "../compat.js";
 
 export const SETTLEMENT_TABLE = "In Settlement Encounters";
 export const DEFAULT_DIE = 20;
@@ -60,7 +61,7 @@ export async function rollSettlementEncounter(journal)
   const table = await settlementTable();
   if(!table) throw new Error(`${SETTLEMENT_TABLE} is in no RollTable compendium or the world.`);
   const die = dieOfJournal(journal);
-  const roll = await new Roll(`1d${die}`).evaluate();
+  const roll = await evaluateRoll(new Roll(`1d${die}`));
   const results = table.getResultsForRoll(roll.total);
   // the die rides on the card, so the activity's second creature is rolled on it too (encounter-activity.js)
   // battleScene: the card's Make a battle scene, an Abandoned City (Battle Scenes from Section, battle-buttons.js)

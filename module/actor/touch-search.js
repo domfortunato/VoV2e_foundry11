@@ -27,6 +27,7 @@
  */
 
 import { slotCostOf } from "./item-slots.js";
+import { evaluateRoll } from "../compat.js";
 
 /** Does this actor's cargo sit behind the touch-search? */
 export function isTouchSearched(actor)
@@ -66,7 +67,7 @@ export function resolveTouchSearch(actor, wantedItem, roll)
 /** Roll the d100 and post what came out. */
 export async function touchSearch(actor, item, speakerActor = actor)
 {
-  const roll = await new Roll("1d100").evaluate();
+  const roll = await evaluateRoll(new Roll("1d100"));
   const r = resolveTouchSearch(actor, item, roll.total);
   if (!r) return null;
   const who = game.user?.character?.name ?? game.user?.name ?? "Someone";

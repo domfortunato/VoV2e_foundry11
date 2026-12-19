@@ -26,6 +26,7 @@
 import { qualityOf } from "./trade-good-quality.js";
 import { qualitySpanOf } from "./remaining-effects.js";
 import { addEntry, expiryFor } from "../time/effect-board.js";
+import { evaluateRoll } from "../compat.js";
 
 /** The span a sale starts, or null when this Item has none to start. */
 export function saleSpanOf(item)
@@ -92,7 +93,7 @@ export async function sellFalseGood(item, { quantity = null, note = "" } = {})
   const have = Math.max(1, Math.floor(Number(item.system?.quantity ?? 1)) || 1);
   const sold = Math.max(1, Math.min(have, Math.floor(Number(quantity ?? have)) || have));
 
-  const roll = await new Roll(span.amount).evaluate({ async: true });
+  const roll = await evaluateRoll(new Roll(span.amount));
   const n = roll.total;
   const now = game.time?.worldTime ?? 0;
   const stamps = expiryFor({ amount: n, unit: span.unit, now });

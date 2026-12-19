@@ -28,6 +28,7 @@
 import { encounterTable, creatureOf } from "./region-data.js";
 import { bestiaryNameOf } from "./region-names.js";
 import { resultGeneratorsOf, generatorMarker } from "../actor/encounter-spawn.js";
+import { evaluateRoll, resultText, resultTextData } from "../compat.js";
 
 /** The generator a result with no stat block names (Lost NPC, Trade Caravan ...), or null. Pure. */
 const generatorOf = text => resultGeneratorsOf(text)[0]?.result ?? null;
@@ -166,7 +167,7 @@ export async function entriesOfPage(page)
 export async function rollSection(page)
 {
   const entries = await entriesOfPage(page);
-  const roll = await new Roll(`1d${entries.length}`).evaluate();
+  const roll = await evaluateRoll(new Roll(`1d${entries.length}`));
   return { total: roll.total, entries, entry: entries[roll.total - 1] };
 }
 

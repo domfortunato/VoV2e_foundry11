@@ -5,6 +5,9 @@ by feature. Changes not yet released are listed under Unreleased.
 
 ## Unreleased
 
+### Changed
+- Runs on Foundry v12, v13 and v14 as well as v11, and is verified on 14.371.
+
 ## 0.5.0
 
 ### Added

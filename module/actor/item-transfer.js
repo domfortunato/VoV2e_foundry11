@@ -365,7 +365,9 @@ function joinableStack(target, item)
 export async function moveItem(item, target, quantity = null)
 {
   const source = item?.parent;
-  if(!item || !source || !target || source.id === target.id) return null;
+  // By uuid: an unlinked token's actor shares its world actor's id, so two
+  // tokens of one creature looked like one actor and nothing moved.
+  if(!item || !source || !target || source.uuid === target.uuid) return null;
   if(!isTransferable(item))
   {
     ui.notifications.warn(`${viewerNameOf(item)} is part of ${source.name} and cannot be moved.`);
@@ -484,7 +486,10 @@ export function openMoveDialog(item, target = null)
       take:
       {
         label: verb,
-        callback: html => moveItem(item, game.actors.get(html.find('select[name="target"]').val()),
+        // The drop target itself when there is one: looking it up by id in
+        // game.actors found an unlinked token's WORLD actor, so the item
+        // landed in the sidebar, not on the token it was dropped on.
+        callback: html => moveItem(item, target ?? game.actors.get(html.find('select[name="target"]').val()),
           askQuantity ? Number(html.find('input[name="quantity"]').val()) : have)
       },
       cancel: { label: "Cancel" }
@@ -498,7 +503,7 @@ export function openMoveDialog(item, target = null)
       const paint = () =>
       {
         const q = askQuantity ? Math.max(1, Math.min(have, Math.floor(Number(qty.val())) || 1)) : have;
-        box.html(summaryHtml(game.actors.get(sel.val()), item, q));
+        box.html(summaryHtml(target ?? game.actors.get(sel.val()), item, q));
       };
       sel.on("change", paint);
       qty.on("input change", paint);

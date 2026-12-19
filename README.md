@@ -2,7 +2,7 @@
 
 A game system for playing **Vaults of Vaarn** (second edition) in Foundry VTT.
 
-- **Foundry VTT compatibility:** v11 (verified on 11.315)
+- **Foundry VTT compatibility:** v11 to v14 (verified on 14.371)
 - **Version:** 0.5.0
 - **Translation support:** none
 
@@ -10,6 +10,10 @@ It started as a fork of the unofficial Knave system for Foundry, and still
 uses Knave's sheet layout under the hood. Everything else has been rebuilt
 around the Vaarn rules: ancestries, mutations, implants, mystic gifts,
 toxins, the Vaarn combat round, travel, weather and the rest.
+
+![A character's sheet open over a generated region map](docs/screenshots/region-with-sheet.png)
+
+More pictures are under [Screenshots](#screenshots).
 
 ## Installing
 
@@ -59,6 +63,35 @@ migrating.
   The macros are for the Referee; players do not see them.
 - **Settings:** under **Configure Settings**, pick a colour palette and
   heading font for the sheets, and set up factions and gambits.
+
+## Screenshots
+
+Taken in Foundry 14.371.
+
+**Generate Region** (Vaarn Macros) builds a stretch of desert the way the
+book's Region Creation does: locations joined by routes on a hex map, split
+into sections, each with its own Landscape. Change it in the preview, then
+**Create region** makes its journal and a Scene the party uncovers as it
+travels.
+
+![The Generate Region window: a hex map of 14 locations and their routes](docs/screenshots/region-generator.png)
+
+**Generate Settlement** makes a town by the book's Mapping a Settlement:
+its seat of power, water source, major asset, major problem, notable
+buildings and landmark, joined by roads inside a wall. Drag a place to move
+it before you create the town.
+
+![The Generate Settlement window: a walled town map with its places and roads](docs/screenshots/settlement.png)
+
+**Create Character (Vaarn)** walks through attributes, ancestry, spark, hit
+points, equipment and boon, then builds the Actor.
+
+![The character creator's review step](docs/screenshots/character-creator.png)
+
+**Creatures** from the Bestiary arrive with their attacks and abilities on
+the sheet, ready to drop on the map.
+
+![A Bestiary creature's sheet](docs/screenshots/creature-sheet.png)
 
 ## Editing the compendiums
 

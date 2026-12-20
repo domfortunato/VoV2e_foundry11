@@ -6,6 +6,7 @@ by feature. Changes not yet released are listed under Unreleased.
 ## Unreleased
 
 ### Changed
+- A Game Master can give the guide journals - the Player's Guide, the Referee's Guide, Ancestries and the Region Map Legend, and copies imported from them - the sheets' look: tick Guides Use the Sheet Theme in Configure Settings. Each person then sees the guides in the palette and heading font they chose in Sheet Theme. It is off until a GM turns it on, and Knave (original) leaves the guides as they were.
 - Runs on Foundry v12, v13 and v14 as well as v11, and is verified on 14.371.
 
 ## 0.5.0

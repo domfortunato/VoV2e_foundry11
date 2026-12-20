@@ -291,3 +291,93 @@ body.vaarn-themed .knave ::-webkit-scrollbar-track {
   background: transparent;
   box-shadow: none;
 }
+
+/* ---------------------------------------------------------------------
+   Guide journals. module/guide-pack.js puts `knave vaarn-guide` on the
+   sheet of a guide journal (the system's guide packs, and copies imported
+   from them), so the rules above give it the palette's title bar, heading
+   font and links. These are the journal itself, in both of Foundry's
+   layouts:
+     v11/v12  JournalSheet: a page list (.pages-list) and a parchment page
+              area, coloured by the --color-text-light-* and
+              --color-border-dark-* variables
+     v13/v14  JournalEntrySheet (ApplicationV2): a page list (nav.toc) and a
+              page area coloured by the theme variables (--background,
+              --color-text-primary ...), which the sheet's own `themed`
+              class sets on this same element - this selector outranks it
+   Core's page-list rules are too specific to beat one by one, so the page
+   list re-points the variables they read instead.
+   --------------------------------------------------------------------- */
+
+body.vaarn-themed .vaarn-guide {
+  --background: var(--vt-bg);
+  --color-text-emphatic: var(--vt-text);
+  --color-text-primary: var(--vt-text);
+  --color-text-secondary: var(--vt-muted);
+  --color-text-subtle: var(--vt-muted);
+  --color-border: var(--vt-line);
+  --content-link-background: var(--vt-surface);
+  --content-link-border-color: var(--vt-line);
+  --content-link-icon-color: var(--vt-muted);
+  --content-link-text-color: var(--vt-text);
+  --table-background-color: var(--vt-surface);
+  --table-header-border-color: var(--vt-line);
+  --table-header-text-color: var(--vt-text);
+  --table-row-color-highlight: var(--vt-wash);
+  color: var(--vt-text);
+}
+
+body.vaarn-themed .vaarn-guide .window-content {
+  background: var(--vt-bg-solid);
+}
+
+/* The page list. */
+body.vaarn-themed .vaarn-guide .journal-sidebar {
+  --color-text-light-highlight: var(--vt-text);
+  --color-text-light-7: var(--vt-muted);
+  --color-border-dark: var(--vt-line);
+  --color-border-dark-3: var(--vt-line);
+  --color-border-highlight: var(--vt-accent);
+  --color-light-1: var(--vt-text);
+  --color-dark-1: var(--vt-line);
+  --color-dark-3: var(--vt-line);
+  --color-dark-6: var(--vt-muted);
+  --color-warm-2: var(--vt-accent);
+  background: var(--vt-wash);
+  color: var(--vt-text);
+}
+body.vaarn-themed .vaarn-guide .journal-sidebar .active .page-title {
+  color: var(--vt-accent);
+}
+body.vaarn-themed.game .vaarn-guide .journal-sidebar input[type="search"] {
+  background: var(--vt-field);
+  color: var(--vt-text);
+  border: 1px solid var(--vt-line);
+}
+body.vaarn-themed .vaarn-guide .journal-sidebar .inline-control,
+body.vaarn-themed .vaarn-guide .window-header button {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+body.vaarn-themed .vaarn-guide .window-header button { color: var(--vt-header-text); }
+
+/* The page area, where v11/v12 have parchment. */
+body.vaarn-themed .vaarn-guide .journal-entry-content {
+  background: var(--vt-bg);
+  border: 1px solid var(--vt-line);
+}
+body.vaarn-themed .vaarn-guide .journal-header input.title {
+  background: transparent;
+  border: none;
+  color: var(--vt-text);
+  font-family: var(--vt-heading);
+}
+body.vaarn-themed .vaarn-guide .journal-entry-page h1 { border-bottom-color: var(--vt-accent); }
+body.vaarn-themed .vaarn-guide .journal-entry-page h2 { border-bottom-color: var(--vt-line); }
+body.vaarn-themed .vaarn-guide .journal-entry-page table {
+  background: var(--vt-surface);
+  border-color: var(--vt-line);
+}
+body.vaarn-themed .vaarn-guide .journal-entry-page tr:nth-child(even) { background: var(--vt-wash); }
+body.vaarn-themed .vaarn-guide .journal-entry-page :is(th, td) { border-color: var(--vt-line); }

@@ -182,6 +182,36 @@ export function registerGuidePacks()
       if(n && index) index.textContent = `${Number(n)}`;
     });
   };
-  Hooks.on("renderJournalSheet", chapterNumbers);
-  Hooks.on("renderJournalEntrySheet", chapterNumbers);
+
+  const onRender = (app, html) => { themeGuide(app); chapterNumbers(app, html); };
+  Hooks.on("renderJournalSheet", onRender);
+  Hooks.on("renderJournalEntrySheet", onRender);
+}
+
+/**
+ * GUIDE COLOURS. While a GM has ticked "Guides Use the Sheet Theme" (the world
+ * setting vaarn.guideTheme, ui/theme.js), a guide journal - the system's own
+ * pack or a copy imported from it, which keeps the source flag - takes the
+ * Sheet Theme as the sheets do: `knave` brings in css/vaarn-theme.css's window
+ * rules and `vaarn-guide` its journal rules, written for both journal layouts
+ * (see chapterNumbers above). Each person's own Sheet Theme still picks the
+ * palette, and with Knave (original) there is no theme class on <body>, so the
+ * guide looks as it always has. Other journals are never touched.
+ */
+function themeGuide(app)
+{
+  const doc = app.document;
+  if(doc?.documentName !== "JournalEntry" || !doc.getFlag("vaarn", "sourceDir")) return;
+  const el = asJQuery(app.element)[0];                   // AppV1: jQuery; ApplicationV2: HTMLElement
+  if(!el) return;
+  const on = !!game.settings.get("vaarn", "guideTheme");
+  el.classList.toggle("knave", on);
+  el.classList.toggle("vaarn-guide", on);
+}
+
+/** Bring every open guide journal into line with the setting; its onChange. */
+export function refreshGuideThemes()
+{
+  const apps = [...Object.values(ui.windows ?? {}), ...(foundry.applications?.instances?.values() ?? [])];
+  for(const app of apps) if(app.rendered) themeGuide(app);
 }

@@ -4,6 +4,8 @@
  * Two per-user settings in Configure Settings: a palette and a heading font.
  * Neither draws anything - they put classes on <body> and css/vaarn-theme.css
  * does the rest, scoped to `.knave` windows so chat cards are untouched.
+ * A third, for the world, lets a GM give the guide journals the same look
+ * (guide-pack.js, themeGuide); it is off until a GM ticks it.
  *
  * CLIENT scope on purpose: each person at the table picks what they can read,
  * and switching never changes anyone else's screen. The default is Blue Hour with
@@ -11,9 +13,12 @@
  * of the choices.
  */
 
+import { refreshGuideThemes } from "../guide-pack.js";
+
 const SCOPE = "vaarn";
 const SETTING_THEME = "sheetTheme";
 const SETTING_HEADING = "headingFont";
+const SETTING_GUIDES = "guideTheme";
 
 /** id -> label. `knave` is no theme at all: no body class, the old CSS. */
 export const THEMES = {
@@ -71,5 +76,14 @@ export function registerThemeSettings()
     choices: HEADING_FONTS,
     default: "theme",
     onChange: applyTheme
+  });
+  game.settings.register(SCOPE, SETTING_GUIDES, {
+    name: "Guides Use the Sheet Theme",
+    hint: "Gives the guide journals (the Player's Guide, Referee's Guide, Ancestries and Region Map Legend, and copies imported from them) the colours and heading font each person chose in Sheet Theme. Off, they keep Foundry's journal look.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: refreshGuideThemes
   });
 }

@@ -58,7 +58,8 @@ migrating.
   (weapons, mutations, NPCs, settlements, treasure, lair rooms and more).
   The macros are for the Referee; players do not see them.
 - **Settings:** under **Configure Settings**, pick a colour palette and
-  heading font for the sheets, and set up factions and gambits.
+  heading font for the sheets, and set up factions and gambits. A GM can
+  tick **Guides Use the Sheet Theme** to give the guides the same look.
 
 ## Editing the compendiums
 

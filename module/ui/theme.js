@@ -35,9 +35,9 @@ export const HEADING_FONTS = {
 /**
  * Swap the body classes to match the stored settings. Safe to call twice.
  *
- * The main window's body, and the body of each window a sheet was detached into on
- * Foundry v14 (module/detach.js): core copies the body classes into a detached window
- * only when it opens, so a change made later would otherwise miss it.
+ * The main window's body, and on Foundry v14 the body of each detached window: core
+ * copies the body's classes into a detached window when it opens, and again when one of
+ * its own interface settings changes, but not when these settings change.
  */
 export function applyTheme()
 {

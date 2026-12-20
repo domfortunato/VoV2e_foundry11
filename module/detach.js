@@ -20,6 +20,10 @@
  * vehicle) but not item sheets; and a dialog opened from a detached sheet moves into
  * its window, so nobody has to switch windows to answer it.
  *
+ * Escape leaves a detached sheet, and a dialog that followed it, open. Core does the same
+ * for its own detached windows from 14.370 (ClientKeybindings, closing the open
+ * applications: none hosted in another window); for AppV1 windows it would close them all.
+ *
  * Known limits:
  *  - An AppV1 dialog listens for Enter and Escape on the main document, so in a
  *    detached window its buttons work by click only.
@@ -41,6 +45,9 @@ const seenDialogs = new WeakSet();
 
 /** The window the user last pressed in: a detached sheet's window, or null for the main one. */
 let lastInput = null;
+
+/** The inputs that say which window the user is working in (a drop can open a dialog). */
+const INPUT = ["pointerdown", "keydown", "drop"];
 
 const manager = () => foundry.applications?.detached;
 
@@ -68,13 +75,16 @@ function bringDialogsHome(entry)
   entry.dialogs.clear();
 }
 
+/** Whether a window's element is in another browser window than the main one. */
+const away = el => !!el && el.ownerDocument !== document;
+
 /**
  * In a detached window, a press on the header must neither start a drag nor minimise the
- * sheet with a double-click. AppV1 starts a drag on any press in the header, its buttons
+ * window with a double-click. AppV1 starts a drag on any press in the header, its buttons
  * included, and then listens for the move and the release on the MAIN window. A release
  * in the detached window never reaches it, so the main window would go on dragging the
- * sheet with the next mouse move there (or throw, once the sheet had closed). The header
- * buttons still work: they answer the click, which this leaves alone.
+ * sheet or dialog with the next mouse move there (or throw, once it had closed). The
+ * header buttons still work: they answer the click, which this leaves alone.
  */
 function guardHeader(el)
 {
@@ -82,10 +92,34 @@ function guardHeader(el)
   el.dataset.vaarnDetachGuard = "1";
   const stop = ev =>
   {
-    if (el.classList.contains(DETACHED) && ev.target.closest?.(".window-header")) ev.stopPropagation();
+    if (away(el) && ev.target.closest?.(".window-header")) ev.stopPropagation();
   };
   el.addEventListener("pointerdown", stop, true);
   el.addEventListener("dblclick", stop, true);
+}
+
+/**
+ * Fit a sheet or dialog for life in another window, once. Escape (core's close with
+ * closeKey) leaves it alone while it is there. Bringing it to the top also brings its
+ * window forward, as core's own detached windows do, so opening a sheet that is already
+ * open in a window shows that window.
+ */
+function fitForAway(app)
+{
+  if (Object.hasOwn(app, "close")) return;
+  const { close, bringToTop } = app;
+  app.close = function(options = {})
+  {
+    if (options.closeKey && away(this.element?.[0])) return Promise.resolve();
+    return close.call(this, options);
+  };
+  app.bringToTop = function(...args)
+  {
+    const result = bringToTop.apply(this, args);
+    const el = this.element?.[0];
+    if (away(el)) el.ownerDocument.defaultView?.focus();
+    return result;
+  };
 }
 
 /** The "Re-attach Window" button, core's words, in the detached sheet's header. */
@@ -115,13 +149,14 @@ function moveIn(app, win)
   win.document.body.append(el);
   el.classList.add(DETACHED);
   guardHeader(el);
+  fitForAway(app);
   addReattachButton(app, el);
   const entry = { win, dialogs: new Set() };
   detachedSheets.set(app, entry);
   // Core's record of the window's application: closing the window closes the sheet.
   manager().windows.get(win.id)?.applications.set(win.id, app);
   win.addEventListener("pagehide", () => onWindowGone(app, win));
-  for (const type of ["pointerdown", "keydown"]) win.document.addEventListener(type, () => { lastInput = win; }, true);
+  for (const type of INPUT) win.document.addEventListener(type, () => { lastInput = win; }, true);
 }
 
 /** Open a sheet in its own browser window. Must run inside the click that asks for it. */
@@ -162,16 +197,35 @@ export function reattach(app)
   app.bringToTop();
 }
 
-/** The detached window closed under the sheet (its own close box): close the sheet. */
+/**
+ * The detached window went from under the sheet (its own close box, or a reload): close
+ * the sheet, and the window if it is still there.
+ */
 function onWindowGone(app, win)
 {
   const entry = detachedSheets.get(app);
   if (!entry || entry.win !== win) return;
   release(app, entry);
   bringDialogsHome(entry);
-  const el = app.element?.[0];
-  // Not animated: the window is going. AppV1 leaves a non-animated element in place.
-  app.close({ animate: false }).finally(() => el?.remove());
+  closeGone(app, app.element?.[0]).finally(() => manager().checkEmpty(win));
+}
+
+/**
+ * Close a sheet whose window has gone. Not animated, as the window is going, and AppV1
+ * leaves a non-animated element in place, so it is removed here. AppV1 ignores close()
+ * while a sheet is still rendering, which would leave it open with nowhere to show, so
+ * this tries again until the close takes. A form that cannot be saved closes unsaved.
+ */
+async function closeGone(app, el)
+{
+  const { CLOSING, CLOSED } = app.constructor.RENDER_STATES;
+  const closed = () => [CLOSING, CLOSED].includes(app._state);
+  for (let i = 0; i < 30 && !closed(); i++)
+  {
+    await app.close({ animate: false }).catch(() => app.close({ animate: false, submit: false }));
+    if (!closed()) await new Promise(r => setTimeout(r, 100));
+  }
+  el?.remove();
 }
 
 /** Whether this sheet is in a detached window. */
@@ -203,7 +257,8 @@ export function registerDetach()
       if (entry && !entry.win.closed) entry.win.document.title = app.title;
     });
 
-    // The sheet closed (its Close, or Escape): let its slide-up finish, then close its window.
+    // The sheet closed (its Close, or code such as deleting its actor): let its slide-up
+    // finish, then close its window.
     Hooks.on("closeActorSheet", app =>
     {
       const entry = detachedSheets.get(app);
@@ -214,7 +269,7 @@ export function registerDetach()
     });
 
     // A press in the main window: dialogs open there again.
-    for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => { lastInput = null; }, true);
+    for (const type of INPUT) document.addEventListener(type, () => { lastInput = null; }, true);
 
     // A dialog opened while the user is working in a detached sheet opens in its window.
     Hooks.on("renderDialog", dialog =>
@@ -226,6 +281,8 @@ export function registerDetach()
       const el = dialog.element[0];
       entry.win.document.adoptNode(el);
       entry.win.document.body.append(el);
+      guardHeader(el);
+      fitForAway(dialog);
       entry.dialogs.add(dialog);
       dialog.setPosition({
         left: Math.max(0, (entry.win.innerWidth - el.offsetWidth) / 2),

@@ -196,12 +196,14 @@ export function registerGuidePacks()
  * rules and `vaarn-guide` its journal rules, written for both journal layouts
  * (see chapterNumbers above). Each person's own Sheet Theme still picks the
  * palette, and with Knave (original) there is no theme class on <body>, so the
- * guide looks as it always has. Other journals are never touched.
+ * guide looks as it always has. Other journals are never touched, and nor is
+ * any other window about a guide, such as its Ownership window: only its sheet.
  */
 function themeGuide(app)
 {
   const doc = app.document;
   if(doc?.documentName !== "JournalEntry" || !doc.getFlag("vaarn", "sourceDir")) return;
+  if(doc.sheet !== app) return;
   const el = asJQuery(app.element)[0];                   // AppV1: jQuery; ApplicationV2: HTMLElement
   if(!el) return;
   const on = !!game.settings.get("vaarn", "guideTheme");

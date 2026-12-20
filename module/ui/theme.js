@@ -37,14 +37,24 @@ export const HEADING_FONTS = {
   signika: "Signika (Foundry's own)"
 };
 
-/** Swap the body classes to match the stored settings. Safe to call twice. */
+/**
+ * Swap the body classes to match the stored settings. Safe to call twice.
+ *
+ * The main window's body, and on Foundry v14 the body of each detached window: core
+ * copies the body's classes into a detached window when it opens, and again when one of
+ * its own interface settings changes, but not when these settings change.
+ */
 export function applyTheme()
 {
-  const body = document.body;
-  if (!body) return;
   const theme = game.settings.get(SCOPE, SETTING_THEME);
   const heading = game.settings.get(SCOPE, SETTING_HEADING);
+  const detached = [...(foundry.applications?.detached?.windows?.values() ?? [])].map(d => d.window?.document?.body);
+  for (const body of [document.body, ...detached])
+    if (body) themeBody(body, theme, heading);
+}
 
+function themeBody(body, theme, heading)
+{
   for (const cls of [...body.classList])
     if (cls.startsWith("vaarn-theme-") || cls.startsWith("vaarn-heading-") || cls === "vaarn-themed")
       body.classList.remove(cls);

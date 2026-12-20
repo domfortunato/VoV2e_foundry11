@@ -51,6 +51,9 @@ migrating.
 - **Make a character:** click **Create Character (Vaarn)** at the top of the
   Actors sidebar. The wizard rolls ancestry, abilities, gear and the rest,
   and builds the Actor for you.
+- **A sheet in its own window (Foundry v14):** an actor sheet's **Detach
+  Window** button opens it in a browser window of its own, to put on a
+  second screen. **Re-attach Window** brings it back.
 - **Creatures:** drag creatures from the **Bestiary** compendium onto the
   map. Pets, steeds and vehicles have their own compendiums.
 - **Tables and generators:** the **Vaarn RollTables** compendium holds the

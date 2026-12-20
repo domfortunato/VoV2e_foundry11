@@ -23,6 +23,7 @@ import { registerTokenPlacement } from "./actor/token-placement.js";
 import { registerSynthMindButtons } from "./combat/metal-cards.js";
 import { registerZeroMaxHpDeath } from "./actor/zero-max-hp.js";
 import { registerGraftedArm } from "./actor/grafted-arm.js";
+import { registerDetach } from "./detach.js";
 import { displayNameOf } from "./item/display-name.js";
 import { antidoteDieOf } from "./item/antidote.js";
 import { isUnidentified, hiddenFrom, STAND_IN_NAME, STAND_IN_IMG, onPreCreateChatMessage } from "./item/identification.js";
@@ -1606,6 +1607,10 @@ registerGraftedArm();
 // Hidden Hit Points (Analgesia): a player never sees this character's HP.
 // The Token class half is set in init, before the canvas draws.
 registerHiddenHP();
+
+// Detach Window for the actor sheets on Foundry v14; nothing on v11 to v13
+// (module/detach.js).
+registerDetach();
 
 registerPackBuild();
 registerGuidePacks();

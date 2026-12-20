@@ -7,6 +7,7 @@ by feature. Changes not yet released are listed under Unreleased.
 
 ### Changed
 - Runs on Foundry v12, v13 and v14 as well as v11, and is verified on 14.371.
+- On Foundry v14, character, NPC, container and vehicle sheets have Detach Window, which opens the sheet in a browser window of its own (to put on a second screen), and Re-attach Window, which brings it back. A dialog the sheet opens appears in that window too. Closing the window closes the sheet. Foundry v11 to v13 have no such window, and nothing changes there.
 
 ## 0.5.0
 

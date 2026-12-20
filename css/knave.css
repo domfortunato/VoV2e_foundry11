@@ -2191,3 +2191,38 @@
   margin: 0 0 4px 0;
   padding: 1px 0;
 }
+
+/* ---------------------------------------------------------------------
+   Detach Window on Foundry v14 (module/detach.js): an actor sheet moved
+   into its own browser window fills that window. AppV1 writes inline
+   sizes and positions, clamped to the main window, on every render;
+   these override them. z-index 0 keeps a dialog that follows the sheet
+   into its window above it.
+   --------------------------------------------------------------------- */
+
+.window-app.vaarn-detached
+{
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  transform: none !important;
+  z-index: 0 !important;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.window-app.vaarn-detached .window-header
+{
+  cursor: default;
+}
+
+.window-app.vaarn-detached .window-resizable-handle,
+.window-app.vaarn-detached .header-button.vaarn-detach
+{
+  display: none;
+}

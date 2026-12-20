@@ -1839,6 +1839,150 @@
   text-decoration: underline;
 }
 
+/* ---------------------------------------------------------------------
+   The welcome window (module/welcome.js). Styled as a sibling of the
+   weather window: the same rules under its headings, and the --vt-*
+   palette variables with the same fallbacks, so it follows the sheets'
+   colour palette when one is chosen.
+   --------------------------------------------------------------------- */
+
+.vaarn-welcome-app
+{
+  padding: 8px 12px 12px;
+}
+
+.vaarn-welcome-head
+{
+  text-align: center;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--vt-line, rgba(0, 0, 0, 0.15));
+  margin-bottom: 10px;
+}
+
+.vaarn-welcome-head h1
+{
+  font-family: "Martel", serif;
+  font-size: 1.8em;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0 0 2px;
+  border: none;
+}
+
+.vaarn-welcome-byline
+{
+  font-size: 0.8em;
+  opacity: 0.75;
+  margin: 0;
+}
+
+.vaarn-welcome-intro
+{
+  font-size: 0.9em;
+  line-height: 1.45;
+  margin: 0 0 10px;
+}
+
+.vaarn-welcome-app h3
+{
+  font-size: 0.9em;
+  margin: 12px 0 6px;
+  border-bottom: 1px solid var(--vt-line, rgba(0, 0, 0, 0.15));
+}
+
+.vaarn-welcome-guides
+{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vaarn-welcome-app .vaarn-welcome-guide
+{
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px 10px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.vaarn-welcome-guide > i
+{
+  flex: 0 0 1.6em;
+  font-size: 1.3em;
+  margin: 0;
+  text-align: center;
+  color: var(--vt-accent, inherit);
+}
+
+.vaarn-welcome-guide-text
+{
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vaarn-welcome-guide-name
+{
+  font-weight: bold;
+}
+
+.vaarn-welcome-guide-blurb
+{
+  font-size: 0.8em;
+  opacity: 0.75;
+  white-space: normal;
+}
+
+.vaarn-welcome-note
+{
+  font-size: 0.85em;
+  font-style: italic;
+  opacity: 0.7;
+  margin: 0;
+}
+
+.vaarn-welcome-steps
+{
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 0.85em;
+  line-height: 1.45;
+}
+
+.vaarn-welcome-foot
+{
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vt-line, rgba(0, 0, 0, 0.15));
+  font-size: 0.8em;
+}
+
+.vaarn-welcome-foot p
+{
+  margin: 0 0 4px;
+  opacity: 0.75;
+}
+
+.vaarn-welcome-toggle
+{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vaarn-welcome-toggle input
+{
+  margin: 0;
+  flex: none;
+}
+
 .vaarn-weather-note
 {
   font-size: 0.75em;

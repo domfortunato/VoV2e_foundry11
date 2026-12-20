@@ -48,6 +48,10 @@ migrating.
 
 ## Getting started
 
+- **The guides:** a welcome window opens when a Game Master loads the
+  world, with a button for each guide: the Player's Guide, the Referee's
+  Guide, Ancestries and the Region Map Legend. Anyone can open it again
+  from the Settings sidebar, under **Vaults of Vaarn**.
 - **Make a character:** click **Create Character (Vaarn)** at the top of the
   Actors sidebar. The wizard rolls ancestry, abilities, gear and the rest,
   and builds the Actor for you.

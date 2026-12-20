@@ -5,6 +5,9 @@ by feature. Changes not yet released are listed under Unreleased.
 
 ## Unreleased
 
+### Added
+- A welcome window opens each time a Game Master loads the world. It has a button for each guide - the Player's Guide, the Referee's Guide, Ancestries and the Region Map Legend - and the first steps; untick its box to stop it opening by itself. Players are not shown it unasked. The Settings sidebar has a Vaults of Vaarn section, under the game details, with Welcome and Guides and a button for each guide that user can read. A player sees only the guides open to players.
+
 ### Changed
 - Runs on Foundry v12, v13 and v14 as well as v11, and is verified on 14.371.
 

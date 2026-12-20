@@ -18,6 +18,7 @@ import { applyBakedItemEffects, checkImplantSlotConflict, supersedeUnarmedReplac
 import { onItemChange, onActorChange, onTokenCreate } from "./actor/token-light.js";
 import { registerPackBuild } from "./pack-build.js";
 import { registerGuidePacks } from "./guide-pack.js";
+import { registerWelcome, VaarnWelcomeApp, openWelcome, welcomeDue } from "./welcome.js";
 import { registerGmRelay } from "./combat/gm-relay.js";
 import { registerTokenPlacement } from "./actor/token-placement.js";
 import { registerSynthMindButtons } from "./combat/metal-cards.js";
@@ -1610,6 +1611,10 @@ registerHiddenHP();
 registerPackBuild();
 registerGuidePacks();
 
+// The welcome window, which points at the guides, and the Vaults of Vaarn
+// section of the Settings sidebar (module/welcome.js).
+registerWelcome();
+
 // The world's one "ground" box — foundry-system-index.csv "Dropped Item
 // Container". Made once, on exactly one GM client, because Actor creation is
 // not a player permission: v11 defaults ACTOR_CREATE to ASSISTANT and this
@@ -1629,7 +1634,10 @@ Hooks.once('init', async function() {
     KnaveCharacterCreator,
     VaarnExplorationClock,
     VaarnWeatherApp,
-    VaarnEffectBoard
+    VaarnEffectBoard,
+    VaarnWelcomeApp,
+    openWelcome,
+    welcomeDue
   };
 
   /**

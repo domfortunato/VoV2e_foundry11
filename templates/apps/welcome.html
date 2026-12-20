@@ -1,0 +1,55 @@
+<div class="vaarn-welcome-app">
+
+  <header class="vaarn-welcome-head">
+    <h1>Vaults of Vaarn</h1>
+    <p class="vaarn-welcome-byline">Vaults of Vaarn is by Leo Hunt.</p>
+    <p class="vaarn-welcome-byline">
+      This system, version {{version}}{{#if authors}}, is by {{authors}}. It{{/if}} is not affiliated with Leo Hunt.
+    </p>
+  </header>
+
+  <p class="vaarn-welcome-intro">
+    This system does the bookkeeping for Vaults of Vaarn (second edition): character creation, the sheets,
+    combat, travel, weather and the book's tables. It is not a way to learn the game: you need a copy of the
+    book to play.
+  </p>
+
+  <h3>The guides</h3>
+  {{#if guides.length}}
+  <div class="vaarn-welcome-guides">
+    {{#each guides}}
+    <button type="button" class="vaarn-welcome-guide" data-guide="{{key}}">
+      <i class="{{icon}}"></i>
+      <span class="vaarn-welcome-guide-text">
+        <span class="vaarn-welcome-guide-name">{{name}}</span>
+        <span class="vaarn-welcome-guide-blurb">{{blurb}}</span>
+      </span>
+    </button>
+    {{/each}}
+  </div>
+  {{else}}
+  <p class="vaarn-welcome-note">No guide is open to you here. Ask your Referee.</p>
+  {{/if}}
+
+  <h3>First steps</h3>
+  <ul class="vaarn-welcome-steps">
+    <li>To make a character, click <strong>Create Character (Vaarn)</strong> at the top of the Actors sidebar.</li>
+    {{#if isGM}}
+    <li>Creatures are in the <strong>Bestiary</strong> compendium, the book's tables in <strong>Vaarn RollTables</strong>,
+      and the generators in <strong>Vaarn Macros</strong>.</li>
+    <li>Under <strong>{{settingsButton}}</strong>, pick a colour palette and heading font for the sheets, and set up
+      factions and gambits.</li>
+    {{/if}}
+  </ul>
+
+  <footer class="vaarn-welcome-foot">
+    <p>Open this window again from the Settings sidebar, under Vaults of Vaarn.</p>
+    {{#if canToggle}}
+    <label class="vaarn-welcome-toggle">
+      <input type="checkbox" name="welcomeOnStart" {{checked showOnStart}}>
+      Show this window each time a Game Master loads the world
+    </label>
+    {{/if}}
+  </footer>
+
+</div>

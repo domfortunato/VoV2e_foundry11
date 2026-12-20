@@ -121,7 +121,7 @@ export function openWelcome()
 /**
  * Whether this load opens the window by itself. Only for a GM who may write
  * world settings: an Assistant GM without "Modify Configuration Settings"
- * could not untick the box. The probes ask this too.
+ * could not untick the box.
  */
 export function welcomeDue()
 {
